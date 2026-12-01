@@ -130,6 +130,15 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(len(names), 6)
         self.assertTrue(all('~' not in name for name in names))
 
+    def test_bundled_sqlite_and_adapter_notices_are_retained(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'licenses'
+            package.notices(output, 'aarch64-apple-darwin')
+            self.assertIn('public domain', (output / 'SQLite-NOTICE.txt').read_text().lower())
+            self.assertTrue(list(output.glob('rusqlite-*/LICENSE')))
+            self.assertTrue(list(output.glob('libsqlite3-sys-*/LICENSE')))
+            self.assertIn('SQLite-NOTICE.txt', (output / 'INDEX.txt').read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -45,6 +45,11 @@ at the level where you are working.
 `du` process, or a Rust toolchain. It prints a report and exits: scanning is
 read-only, and `Ctrl+C` cancels it. No background service is started.
 
+> **New in 0.2.0: cached observations.** Reopen a saved report with `--cached`,
+> including a subfolder from a parent scan. Default mode previews saved rows while
+> checking the filesystem. macOS can reconcile changes from event history;
+> Linux uses a fresh scan. [Explore cache controls](docs/cache.md).
+
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
 
@@ -60,6 +65,8 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 | 🌡️ **Relative heat colors** | Larger entries transition from yellow to strong red; small ones keep their original colors. |
 | ↔️ **Responsive panels** | Narrow terminals stack the panels; long names preserve their endings, extensions and link markers when space permits. |
 | 🦀 **Native allocation scanning** | Reads filesystem metadata, not file contents, to measure allocated disk space. |
+| ⚡ **Saved observations** | Reuse a complete scan for the same directory or its subfolders with `--cached`. |
+| 🔄 **Progress and refresh** | Preview saved rows while checking changes; supported macOS history can limit traversal to changed subtrees. |
 | 📦 **Ready-to-run packages** | Homebrew, native archives, and Debian packages with SHA256 checksums and license notices. |
 | 🚦 **Explicit partial results** | Unreadable paths produce a marked partial total and a nonzero exit code. |
 
@@ -150,6 +157,26 @@ dutop > disk-usage.txt              # Save a plain-text report
 The count applies **independently to each panel**. `--top 4` can show four folders
 and four files. It changes how many entries are displayed, not how much is scanned.
 
+### ⚡ Cache controls
+
+| Option | What it does |
+| --- | --- |
+| `--cached` | Read a saved observation immediately, labeled with its age and **not revalidated**. |
+| `--refresh` | Force a complete scan without a saved preview. |
+| `--no-cache` | Read the filesystem without using or writing the cache. |
+| `--cache-info` | Show the cache location and storage usage. |
+| `--cache-clear` | Remove managed observations. |
+
+Default mode validates the saved tree using supported macOS event history,
+with full scans on Linux and whenever history is insufficient. A cache hit alone
+is not proof that files are unchanged. See [cache behavior and examples](docs/cache.md)
+for progressive rows, descendant reuse, size limits and failure handling.
+
+`--cached` is the fastest reuse path, but its results can be stale. Automatic
+validation is not always faster than scanning: in our measured fixture, event
+replay and index updates cost more time than the traversal they avoided.
+[See the measurements](docs/cache-d2-verification.md#measured-behavior).
+
 <a id="read-the-report"></a>
 
 ### 📖 Read the report
@@ -192,7 +219,7 @@ Download the `.deb` for your architecture from
 `arm64` for ARM. Verify it against the release's `SHA256SUMS`, then install:
 
 ```sh
-sudo apt install ./dutop_0.1.0_amd64.deb
+sudo apt install ./dutop_0.2.0_amd64.deb
 dutop --help
 ```
 
@@ -206,10 +233,10 @@ matching archive and `SHA256SUMS`, verify the selected file, then extract it.
 For example, on an Apple Silicon Mac:
 
 ```sh
-shasum -a 256 dutop-0.1.0-aarch64-apple-darwin.tar.gz
+shasum -a 256 dutop-0.2.0-aarch64-apple-darwin.tar.gz
 # Compare the result with its line in SHA256SUMS before extracting.
-tar -xzf dutop-0.1.0-aarch64-apple-darwin.tar.gz
-./dutop-0.1.0-aarch64-apple-darwin/dutop --help
+tar -xzf dutop-0.2.0-aarch64-apple-darwin.tar.gz
+./dutop-0.2.0-aarch64-apple-darwin/dutop --help
 ```
 
 Keep the accompanying license notices when redistributing a binary.
@@ -297,6 +324,7 @@ Reports go to stdout; terminal progress and errors go to stderr.
 | Commands, options and examples | [Everyday usage](#usage) · `dutop --help` |
 | Totals, colors and partial scans | [Read the report](#read-the-report) · [Size accounting](#how-sizes-work) · [Exit codes](#exit-codes) |
 | Native packages and compatibility | [Install](#install) · [Platform support](#platform-support) |
+| Saved reports, refresh modes and cache cleanup | [Cache guide](docs/cache.md) |
 | Development setup and focused tests | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Docker builds, checksums and tap maintenance | [Release guide](docs/releasing.md) |
 | Bundled dependency attribution | [Packaging notices](packaging/README.md) · Each release's `licenses/` directory |
@@ -314,6 +342,7 @@ run `dutop`, and there is no container service to keep running.
 - [x] Automated macOS/Linux validation and a published compatibility matrix.
 - [x] Versioned binaries and checksums.
 - [x] Debian packages and a Homebrew tap.
+- [x] Persistent observations, descendant reuse and bounded macOS incremental refresh.
 
 <a id="contributing"></a>
 

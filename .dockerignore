@@ -6,3 +6,6 @@ docs
 __pycache__
 **/__pycache__
 .DS_Store
+
+**/target
+crates/**/Cargo.lock

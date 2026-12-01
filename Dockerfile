@@ -11,6 +11,7 @@ RUN case "$TARGETARCH" in \
 RUN useradd --create-home --uid 1000 builder
 WORKDIR /work
 COPY --chown=builder:builder Cargo.toml Cargo.lock ./
+COPY --chown=builder:builder crates ./crates
 COPY --chown=builder:builder src ./src
 COPY --chown=builder:builder tests ./tests
 RUN chown builder:builder /work

@@ -38,6 +38,14 @@ compatibility with every kernel or filesystem.
    `dutop --version`. Check `type -a dutop` for a prior manual installation that
    shadows Homebrew. Preserve that manual binary before changing it.
 
+If the exact release commit already has a successful **CI** run on `main`, a
+maintainer can reuse that run instead of dispatching a duplicate package matrix.
+Confirm the run's `head_sha`, conclusion, branch and workflow, download all four
+`dutop-*` artifacts from that run, and use `prepare_tap.py --bundle` to verify the
+six native packages and generate the release formula. Tag that same commit,
+create a draft with the verified bundle and `docs/release-notes.md`, then follow
+steps 6–7. Never substitute artifacts from a different commit or a partial run.
+
 For the first release, the source repository must become public before publishing
 a formula for anonymous downloads. Review visibility separately from a private CI
 run. A draft or a formula pointing at private assets is not a working public install.

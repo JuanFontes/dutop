@@ -8,13 +8,14 @@ pub(super) struct Panel<'a> {
     pub total: u64,
     pub partial: bool,
     pub top: usize,
+    pub show_share: bool,
 }
 
 impl Panel<'_> {
     pub(super) fn draw(&self, width: usize, rows: usize) -> Vec<Line> {
         let inside = width - 2;
         let content = width - 4;
-        let shown = self.entries.len().min(self.top);
+        let shown = self.entries.len().min(self.top).min(rows);
         let largest = self
             .entries
             .iter()
@@ -44,7 +45,7 @@ impl Panel<'_> {
             0
         };
         let size = 10;
-        let share = if width >= 42 { 7 } else { 0 };
+        let share = if width >= 42 && self.show_share { 7 } else { 0 };
         let name = content
             - size
             - 2

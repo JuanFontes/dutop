@@ -1,13 +1,14 @@
 use dutop::{
+    cache::{Cache, CacheConfig},
     cli,
+    refresh::{self, CacheMode, RunRequest},
+    render::live::{LiveOutput, TerminalCaps},
+    render::terminal::{TerminalWriter, cancellation_message},
     render::{render, safe},
-    scan::scan,
 };
 use std::{
     ffi::OsStr,
     io::{self, IsTerminal, Write},
-    num::NonZeroUsize,
-    path::PathBuf,
     process::ExitCode,
     sync::{
         Arc,
@@ -39,6 +40,10 @@ impl Drop for Progress {
 
 fn run() -> io::Result<u8> {
     let raw: Vec<_> = std::env::args_os().collect();
+    #[cfg(target_os = "macos")]
+    if raw.len() == 2 && raw[1] == dutop_macos_events::WORKER_ARG {
+        return dutop_macos_events::worker_main().map(|()| 0);
+    }
     let args = match cli::command().try_get_matches_from(&raw) {
         Ok(args) => args,
         Err(error) => {
@@ -59,13 +64,34 @@ fn run() -> io::Result<u8> {
             return Ok(2);
         }
     };
-    let path = args
-        .get_one::<PathBuf>("directory")
-        .expect("default directory");
-    let top = args
-        .get_one::<NonZeroUsize>("top")
-        .expect("default count")
-        .get();
+    let (path, top, mode) = match cli::parse(&args) {
+        cli::Action::Scan {
+            directory,
+            top,
+            mode,
+        } => (directory, top, mode),
+        action => {
+            let mut cache = Cache::open(CacheConfig::discover()?).map_err(io::Error::other)?;
+            match action {
+                cli::Action::CacheInfo => {
+                    let info = cache.info().map_err(io::Error::other)?;
+                    println!(
+                        "Cache: {}\n{} snapshot(s) · {} bytes committed · {} bytes staging",
+                        safe(info.directory.as_os_str()),
+                        info.snapshots,
+                        info.committed_bytes,
+                        info.staging_bytes
+                    );
+                }
+                cli::Action::CacheClear => {
+                    cache.clear().map_err(io::Error::other)?;
+                    println!("Cached observations cleared.");
+                }
+                _ => unreachable!(),
+            }
+            return Ok(0);
+        }
+    };
     let cancelled = Arc::new(AtomicBool::new(false));
     let output_phase = Arc::new(AtomicBool::new(false));
     signal_hook::flag::register_conditional_shutdown(
@@ -74,12 +100,61 @@ fn run() -> io::Result<u8> {
         Arc::clone(&output_phase),
     )?;
     signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&cancelled))?;
-    let progress = Progress::start();
-    let result = scan(path, &cancelled);
+    let mut caps = TerminalCaps::detect();
+    let preview_writer: Box<dyn Write> = if caps.same_tty {
+        match TerminalWriter::open(Arc::clone(&cancelled)) {
+            Ok(writer) => Box::new(writer),
+            Err(_) => {
+                caps.same_tty = false;
+                Box::new(io::stderr())
+            }
+        }
+    } else {
+        Box::new(io::stderr())
+    };
+    let mut live = LiveOutput::new(preview_writer, caps, top);
+    let progress = if !live.is_enabled() && mode != CacheMode::CachedOnly {
+        Some(Progress::start())
+    } else {
+        None
+    };
+    let config = if mode == CacheMode::Disabled {
+        None
+    } else {
+        CacheConfig::discover().ok()
+    };
+    let result = refresh::run_native(
+        &RunRequest {
+            directory: path.clone(),
+            mode,
+        },
+        config.as_ref(),
+        &cancelled,
+        &mut live,
+    );
+    live.resize(TerminalCaps::detect());
+    let preview_error = live.clear().err().or_else(|| live.take_error());
     drop(progress);
-    let report = result.map_err(|error| {
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
+    // From this point a blocked diagnostic/final write must also be cancellable.
+    output_phase.store(true, Ordering::Relaxed);
+    if let Some(error) = preview_error {
+        // A partial paint has unknown coordinates; start a fresh output line.
+        writeln!(io::stderr())?;
+        eprintln!(
+            "dutop: preview unavailable: {}",
+            safe(OsStr::new(&error.to_string()))
+        );
+    }
+    let outcome = result.map_err(|error| {
         io::Error::new(error.kind(), format!("{}: {error}", safe(path.as_os_str())))
     })?;
+    let report = outcome.report;
+    if let Some(warning) = outcome.cache_warning {
+        eprintln!("dutop: {}", safe(OsStr::new(&warning)));
+    }
     let stdout = io::stdout();
     let width = rustix::termios::tcgetwinsize(&stdout)
         .ok()
@@ -103,6 +178,13 @@ fn run() -> io::Result<u8> {
     if cancelled.load(Ordering::Relaxed) {
         return Err(io::ErrorKind::Interrupted.into());
     }
+    if let Some(observed) = outcome.cached_at {
+        let age = observed.elapsed().unwrap_or_default().as_secs();
+        writeln!(
+            stdout.lock(),
+            "CACHED · observed {age}s ago · not revalidated"
+        )?;
+    }
     writeln!(stdout.lock(), "{output}")?;
     Ok(u8::from(report.partial))
 }
@@ -111,7 +193,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(code) => ExitCode::from(code),
         Err(error) if error.kind() == io::ErrorKind::Interrupted => {
-            eprintln!("Scan cancelled.");
+            cancellation_message();
             ExitCode::from(130)
         }
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,

@@ -11,7 +11,8 @@ import tempfile
 def check(binary, version):
     binary = str(binary.resolve(strict=True))
     assert subprocess.check_output([binary, '--version'], text=True).strip() == f'dutop {version}'
-    with tempfile.TemporaryDirectory() as temp:
+    with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as home:
+        env = dict(os.environ, NO_COLOR='1', COLUMNS='120', HOME=home, XDG_CACHE_HOME=home)
         root = Path(temp)
         (root / 'folder').mkdir()
         (root / 'folder/data').write_bytes(b'x' * 8192)
@@ -19,10 +20,14 @@ def check(binary, version):
         (root / '.hidden').write_bytes(b'x' * 4096)
         (root / 'link').symlink_to(root / 'folder')
         output = subprocess.check_output([binary, '--top', '4', temp], text=True,
-                                         env=dict(os.environ, NO_COLOR='1', COLUMNS='120'))
+                                         env=env)
         for expected in ('FOLDERS 1 / 1', 'FILES 3 / 3', 'TOTAL', 'folder/', '.hidden', '[LINK]'):
             assert expected in output, (expected, output)
         assert '\x1b' not in output
+        cached = subprocess.check_output([binary, '--cached', str(root / 'folder')], text=True, env=env)
+        fresh = subprocess.check_output([binary, '--no-cache', str(root / 'folder')], text=True, env=env)
+        assert 'not revalidated' in cached.splitlines()[0]
+        assert cached.split('\n', 1)[1] == fresh, (cached, fresh)
         invalid = subprocess.run([binary, '--top', '100'], capture_output=True, text=True)
         assert invalid.returncode == 2
         assert 'between 1 and 99' in invalid.stderr
@@ -45,6 +50,7 @@ if __name__ == '__main__':
             root = extracted[0]
             assert (root / 'LICENSE').is_file()
             assert (root / 'licenses/INDEX.txt').is_file()
+            assert (root / 'licenses/SQLite-NOTICE.txt').is_file()
             assert (root / 'licenses/rust-standard-library/COPYRIGHT-library.html').is_file()
             if 'linux' in args.archive.name:
                 assert (root / 'licenses/musl-COPYRIGHT').is_file()

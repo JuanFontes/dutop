@@ -12,6 +12,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       RUSTUP_TOOLCHAIN: 1.100.0
     steps:
@@ -20,12 +21,14 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt,clippy
       - run: cargo +1.100.0 fmt --check
+      - run: cargo +1.100.0 fmt --manifest-path crates/macos-events/Cargo.toml --check
       - run: cargo +1.100.0 clippy --locked --lib --bin dutop -- -D warnings
       - run: cargo fetch --locked
       - run: python3 -m unittest discover -s tests/packaging -v
 
   msrv:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +68,17 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal --target "$TARGET"
       - name: Test native target as the unprivileged runner
         run: cargo test --locked --target "$TARGET"
+      - name: Check the isolated native bridge
+        if: runner.os == 'macOS'
+        run: |
+          rustup component add clippy
+          cargo test --locked -p dutop-macos-events --lib --target "$TARGET"
+          cargo clippy --locked -p dutop-macos-events --all-targets -- -D warnings
+      - name: Check native bridge MSRV
+        if: runner.os == 'macOS'
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          cargo +1.85.0 check --locked -p dutop-macos-events
       - run: cargo build --release --locked --target "$TARGET"
       - run: python3 tests/terminal.py "target/$TARGET/release/dutop"
       - name: Package and verify the archive

@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
+pub mod progress;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryKind {

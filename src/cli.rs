@@ -1,5 +1,37 @@
-use clap::{Arg, Command, value_parser};
+use crate::refresh::CacheMode;
+use clap::{Arg, ArgAction, Command, value_parser};
 use std::{num::NonZeroUsize, path::PathBuf};
+
+pub enum Action {
+    Scan {
+        directory: PathBuf,
+        top: usize,
+        mode: CacheMode,
+    },
+    CacheInfo,
+    CacheClear,
+}
+pub fn parse(matches: &clap::ArgMatches) -> Action {
+    if matches.get_flag("cache-info") {
+        return Action::CacheInfo;
+    }
+    if matches.get_flag("cache-clear") {
+        return Action::CacheClear;
+    }
+    Action::Scan {
+        directory: matches.get_one::<PathBuf>("directory").unwrap().clone(),
+        top: matches.get_one::<NonZeroUsize>("top").unwrap().get(),
+        mode: if matches.get_flag("cached") {
+            CacheMode::CachedOnly
+        } else if matches.get_flag("refresh") {
+            CacheMode::Refresh
+        } else if matches.get_flag("no-cache") {
+            CacheMode::Disabled
+        } else {
+            CacheMode::Auto
+        },
+    }
+}
 
 pub fn command() -> Command {
     Command::new("dutop")
@@ -21,8 +53,15 @@ pub fn command() -> Command {
                 .value_parser(parse_top)
                 .help("Number of entries per panel (1–99)"),
         )
+        .arg(Arg::new("cached").long("cached").action(ArgAction::SetTrue).conflicts_with_all(["refresh","no-cache"]).help("Show a saved observation and exit without revalidating descendants"))
+        .arg(Arg::new("refresh").long("refresh").action(ArgAction::SetTrue).conflicts_with("no-cache").help("Force a full scan and replace the saved observation"))
+        .arg(Arg::new("no-cache").long("no-cache").action(ArgAction::SetTrue).help("Scan without reading or writing cache data"))
+        .arg(Arg::new("cache-info").long("cache-info").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache","cache-clear"]).help("Show cache location, size and observation count"))
+        .arg(Arg::new("cache-clear").long("cache-clear").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache"]).help("Remove dutop-managed cached observations"))
         .after_help(
-            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --top 40\n\
+            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --top 40\n  dutop --cached ~/Downloads\n\
+By default, preview saved data, then validate changes (macOS history or a full scan).\n\
+--cached uses an older observation, labeled with its age; it can be stale.\n\
 Sizes measure allocated disk space, not file length. Hidden entries are included.\n\
 Folder sizes include descendants; only immediate entries are listed. The total\n\
 includes every entry, not just the top N. Child symlink targets are excluded.\n\

@@ -18,6 +18,39 @@ pub(super) struct Info {
     pub links: u64,
     pub folder: bool,
     pub symlink: bool,
+    pub modified_ns: i128,
+    pub changed_ns: i128,
+}
+
+impl Info {
+    pub fn entry(
+        &self,
+        id: super::observer::NodeId,
+        parent: Option<super::observer::NodeId>,
+        name: OsString,
+    ) -> super::observer::ObservedEntry {
+        use crate::report::EntryKind;
+        super::observer::ObservedEntry {
+            id,
+            parent,
+            name,
+            kind: if self.folder {
+                EntryKind::Folder
+            } else if self.symlink {
+                EntryKind::Link
+            } else {
+                EntryKind::File
+            },
+            identity: super::observer::FileIdentity {
+                device: self.identity.0,
+                inode: self.identity.1,
+            },
+            allocated: self.size,
+            links: self.links,
+            modified_ns: self.modified_ns,
+            changed_ns: self.changed_ns,
+        }
+    }
 }
 
 // The native stat field types differ between Darwin and Linux.
@@ -34,6 +67,8 @@ fn info(stat: Stat) -> io::Result<Info> {
         links: stat.st_nlink as u64,
         folder: kind == FileType::Directory,
         symlink: kind == FileType::Symlink,
+        modified_ns: i128::from(stat.st_mtime) * 1_000_000_000 + i128::from(stat.st_mtime_nsec),
+        changed_ns: i128::from(stat.st_ctime) * 1_000_000_000 + i128::from(stat.st_ctime_nsec),
     })
 }
 

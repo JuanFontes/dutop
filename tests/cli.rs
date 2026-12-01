@@ -7,11 +7,14 @@ use std::{
 use support::file;
 
 fn run(root: &std::path::Path, args: &[&str]) -> Output {
+    let cache_home = tempfile::tempdir().unwrap();
     Command::new(env!("CARGO_BIN_EXE_dutop"))
         .current_dir(root)
         .args(args)
         .env("TERM", "xterm-256color")
         .env("COLUMNS", "120")
+        .env("HOME", cache_home.path())
+        .env("XDG_CACHE_HOME", cache_home.path().join("xdg"))
         .env_remove("NO_COLOR")
         .output()
         .unwrap()

@@ -81,6 +81,17 @@ def notices(destination, target):
         for path in found:
             shutil.copy2(path, destination / name / path.name)
         index.append(f"{name}: {dependency['license']}")
+        if dependency['name'] == 'libsqlite3-sys':
+            # Keep the bundled engine's upstream declaration as well as the
+            # Rust bindings' MIT notice. SQLite is compiled into the executable.
+            header = (source / 'sqlite3/sqlite3.h').read_text()
+            declaration = header.split('*************************************************************************', 1)[0]
+            if 'The author disclaims copyright' not in declaration:
+                raise ValueError('bundled SQLite declaration missing')
+            (destination / 'SQLite-NOTICE.txt').write_text(
+                'SQLite (bundled engine, public domain)\n'
+                'Upstream: https://sqlite.org/copyright.html\n\n' + declaration + '*/\n')
+            index.append('SQLite bundled engine: public domain; SQLite-NOTICE.txt')
     sysroot = Path(subprocess.check_output(['rustc', '--print', 'sysroot'], text=True).strip())
     candidates = [sysroot / 'share/doc/rust', sysroot / 'share/doc/rustc']
     rust_docs = next((p for p in candidates if (p / 'COPYRIGHT-library.html').is_file()), None)
@@ -204,14 +215,14 @@ def main():
         ['cargo', 'metadata', '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
     version = next(p['version'] for p in metadata['packages'] if p['name'] == 'dutop')
     validate(version, args.target)
-    compiler = subprocess.check_output(['rustc', '--version'], text=True)
-    if not compiler.startswith('rustc 1.100.0 '):
-        raise ValueError('release packages require Rust 1.100.0 and its corresponding notices')
     binary = args.binary.resolve(strict=True)
     expected = f'dutop {version}'
     actual = subprocess.check_output([str(binary), '--version'], text=True).strip()
     if actual != expected:
         raise ValueError(f'binary version mismatch: expected {expected}, got {actual}')
+    compiler = subprocess.check_output(['rustc', '--version'], text=True)
+    if not compiler.startswith('rustc 1.100.0 '):
+        raise ValueError('release packages require Rust 1.100.0 and its corresponding notices')
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:

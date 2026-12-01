@@ -70,6 +70,13 @@ already cached.
 | `src/report.rs` | Report and entry data types. |
 | `src/scan/mod.rs` | Traversal, allocation accounting, ranking and partial results. |
 | `src/scan/unix.rs` | Native metadata and descriptor-relative filesystem access. |
+| `src/scan/observer.rs` | Raw traversal events, before hard-link attribution. |
+| `src/cache/` | Private SQLite observations, publication, eviction and descendant queries. |
+| `src/refresh/` | Full/incremental policy, bounded reconciliation, cancellation and UI updates. |
+| `src/changes/` | Coverage normalization and platform adapters. |
+| `crates/macos-events/` | Private native bridge and bounded child protocol; the main crate forbids unsafe code. |
+| `src/report/progress.rs` | Cached, scanning and measured row state. |
+| `src/render/live.rs` | Throttled terminal preview and safe resize handling. |
 | `src/render.rs` | Header, panel layout and report summary. |
 | `src/render/panel.rs` | Ranked rows, numeric columns, filename suffixes and heat colors. |
 | `src/render/text.rs` | Safe text, terminal-cell widths, clipping and ANSI styling. |
@@ -93,6 +100,10 @@ when the change crosses boundaries, and explain that impact in the pull request.
 | Layout, colors, Unicode or clipping | `cargo test --locked --test render` |
 | Arguments, defaults, help or exit behavior | `cargo test --locked --test cli` |
 | Traversal or allocation accounting | `cargo test --locked --lib scan::tests` and `cargo test --locked --test scan` |
+| Cache storage or descendant accounting | `cargo test --locked --test cache_storage --test cache_query` |
+| Event coverage or incremental updates | `cargo test --locked --test change_coverage --test incremental`; on macOS also `cargo test --locked --test macos_changes` and `cargo test --locked -p dutop-macos-events --lib` |
+| Refresh or cache options | `cargo test --locked --test refresh --test cli_cache` |
+| Live preview | `cargo test --locked --test live` and the affected PTY checks |
 | Shared report data or scan-to-output behavior | The directly affected scanner, renderer and CLI tests above. |
 | Documentation only | Review the diff, links and examples; run a documented command only when its behavior needs verification. |
 
@@ -143,6 +154,12 @@ Permission tests need an unprivileged user to exercise unreadable paths. A test
 running with elevated filesystem access may skip that condition; report the skip
 instead of treating it as verified. Claim a platform result only after checking
 that platform.
+
+Keep test caches isolated with a temporary `HOME` and `XDG_CACHE_HOME` for child
+commands, or an explicit `CacheConfig` in Rust tests. Use `--no-cache` for a fresh
+accounting baseline. Do not clear a contributor's real cache. Performance reports
+must distinguish a saved observation from a revalidated result; see the
+[cache guide](docs/cache.md).
 
 ### Packaging and release changes
 

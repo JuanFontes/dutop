@@ -1,7 +1,10 @@
 //! Terminal-only presentation. No filesystem access or subprocesses.
 
+pub mod live;
 mod panel;
+pub mod terminal;
 mod text;
+pub use live::render_progress;
 
 use crate::report::Report;
 use panel::Panel;
@@ -28,6 +31,7 @@ pub fn render(report: &Report, width: usize, top: usize, color: bool) -> String 
         total: report.total,
         partial: report.partial,
         top,
+        show_share: true,
     }
     .draw(box_width, if side_by_side { rows } else { folder_rows });
     let files = Panel {
@@ -36,6 +40,7 @@ pub fn render(report: &Report, width: usize, top: usize, color: bool) -> String 
         total: report.total,
         partial: report.partial,
         top,
+        show_share: true,
     }
     .draw(box_width, if side_by_side { rows } else { file_rows });
 

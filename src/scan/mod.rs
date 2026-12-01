@@ -1,7 +1,9 @@
 //! Native allocated-space accounting with descriptor-relative traversal.
+pub mod observer;
 mod unix;
 
 use crate::report::{Entry, EntryKind, Report};
+use observer::{NodeId, ScanEvent, ScanObserver};
 use std::{
     collections::HashSet,
     ffi::OsString,
@@ -12,6 +14,8 @@ use std::{
 use unix::Directory;
 
 struct Frame {
+    id: NodeId,
+    skipped_before: usize,
     directory: Directory,
     name: OsString,
     children: std::vec::IntoIter<OsString>,
@@ -56,12 +60,120 @@ fn add(total: &mut u64, bytes: u64) -> io::Result<()> {
 /// Retain immediate results and traversal state, never nested file contents.
 /// Cancellation is checked between filesystem operations; the OS can still block I/O.
 pub fn scan(path: &Path, cancelled: &AtomicBool) -> io::Result<Report> {
-    check_cancelled(cancelled)?;
-    let path = fs::canonicalize(path)?;
-    scan_opened(&path, Directory::open_root(&path)?, cancelled)
+    scan_observed(path, cancelled, &mut observer::Ignore)
 }
 
+pub fn scan_observed(
+    path: &Path,
+    cancelled: &AtomicBool,
+    observer: &mut dyn ScanObserver,
+) -> io::Result<Report> {
+    check_cancelled(cancelled)?;
+    let path = fs::canonicalize(path)?;
+    scan_opened_observed(&path, Directory::open_root(&path)?, cancelled, observer)
+}
+
+/// The refresh layer has already resolved a root. Reject replacements before
+/// listing any children; never canonicalize that path a second time.
+pub(crate) fn scan_observed_checked(
+    path: &Path,
+    expected: observer::FileIdentity,
+    cancelled: &AtomicBool,
+    observer: &mut dyn ScanObserver,
+) -> io::Result<Report> {
+    check_cancelled(cancelled)?;
+    let root = Directory::open_root(path)?;
+    let directory = Directory(root);
+    if directory.info()?.identity != (expected.device, expected.inode) {
+        return Err(io::Error::other("Root directory changed before scan"));
+    }
+    scan_opened_observed(path, directory.0, cancelled, observer)
+}
+
+/// Walk every relative component through an anchored descriptor. An event path
+/// cannot escape the root or turn a nested symlink into a traversal target.
+pub(crate) fn scan_relative_observed(
+    root: &crate::cache::RootStamp,
+    relative: &Path,
+    cancelled: &AtomicBool,
+    observer: &mut dyn ScanObserver,
+) -> io::Result<Report> {
+    let mut directory = Directory(Directory::open_root(&root.path)?);
+    if directory.info()?.identity != (root.identity.device, root.identity.inode) {
+        return Err(io::Error::other("Root directory changed before refresh"));
+    }
+    for component in relative.components() {
+        check_cancelled(cancelled)?;
+        let std::path::Component::Normal(name) = component else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        let info = directory.child_info(name)?;
+        if !info.folder || info.identity.0 != root.identity.device {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        directory = directory.open_child(name, info.identity)?;
+    }
+    scan_opened_observed(&root.path.join(relative), directory.0, cancelled, observer)
+}
+
+pub(crate) fn relative_metadata(
+    root: &crate::cache::RootStamp,
+    relative: &Path,
+) -> io::Result<observer::ObservedEntry> {
+    let mut directory = Directory(Directory::open_root(&root.path)?);
+    let info = directory.info()?;
+    if info.identity != (root.identity.device, root.identity.inode) {
+        return Err(io::Error::other("Root changed during validation"));
+    }
+    let mut parts = relative.components().peekable();
+    if parts.peek().is_none() {
+        return Ok(info.entry(0, None, OsString::new()));
+    }
+    while let Some(part) = parts.next() {
+        let std::path::Component::Normal(name) = part else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        let info = directory.child_info(name)?;
+        if parts.peek().is_none() {
+            return Ok(info.entry(0, None, name.to_owned()));
+        }
+        if info.identity.0 != root.identity.device || !info.folder {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        directory = directory.open_child(name, info.identity)?;
+    }
+    Err(io::ErrorKind::InvalidInput.into())
+}
+
+#[cfg(test)]
 fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Result<Report> {
+    scan_opened_observed(path, root, cancelled, &mut observer::Ignore)
+}
+
+fn children_observed(
+    directory: &Directory,
+    id: NodeId,
+    cancelled: &AtomicBool,
+    skipped: &mut usize,
+    observer: &mut dyn ScanObserver,
+) -> io::Result<std::vec::IntoIter<OsString>> {
+    let before = *skipped;
+    let children = directory.children(cancelled, skipped)?;
+    for _ in before..*skipped {
+        observer.observe(&ScanEvent::ReadError {
+            parent: id,
+            name: None,
+        });
+    }
+    Ok(children)
+}
+
+fn scan_opened_observed(
+    path: &Path,
+    root: fs::File,
+    cancelled: &AtomicBool,
+    observer: &mut dyn ScanObserver,
+) -> io::Result<Report> {
     check_cancelled(cancelled)?;
     let directory = Directory(root);
     let metadata = directory.info()?;
@@ -78,8 +190,13 @@ fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Resul
     };
     let mut directories = HashSet::from([metadata.identity]);
     let mut links = HashSet::new();
+    observer.observe(&ScanEvent::Entry(metadata.entry(0, None, OsString::new())));
+    check_cancelled(cancelled)?;
+    let mut next_id = 1_u64;
     let mut stack = vec![Frame {
-        children: directory.children(cancelled, &mut report.skipped)?,
+        id: 0,
+        skipped_before: 0,
+        children: children_observed(&directory, 0, cancelled, &mut report.skipped, observer)?,
         directory,
         name: OsString::new(),
         total: metadata.size,
@@ -88,6 +205,12 @@ fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Resul
         check_cancelled(cancelled)?;
         let Some(name) = frame.children.next() else {
             let finished = stack.pop().expect("frame exists");
+            observer.observe(&ScanEvent::DirectoryFinished {
+                id: finished.id,
+                allocated: finished.total,
+                complete: report.skipped == finished.skipped_before,
+                traversed: true,
+            });
             if let Some(parent) = stack.last_mut() {
                 add(&mut parent.total, finished.total)?;
                 if stack.len() == 1 {
@@ -106,20 +229,47 @@ fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Resul
             Ok(metadata) => metadata,
             Err(_) => {
                 report.skipped += 1;
+                observer.observe(&ScanEvent::ReadError {
+                    parent: frame.id,
+                    name: Some(name),
+                });
                 continue;
             }
         };
+        let id = next_id;
+        next_id = next_id
+            .checked_add(1)
+            .ok_or_else(|| io::Error::other("Too many entries"))?;
+        observer.observe(&ScanEvent::Entry(metadata.entry(
+            id,
+            Some(frame.id),
+            name.clone(),
+        )));
+        check_cancelled(cancelled)?;
         if metadata.folder {
+            let skipped_before = report.skipped;
             let first_visit = directories.insert(metadata.identity);
             let opened = if first_visit {
                 frame
                     .directory
                     .open_child(&name, metadata.identity)
                     .and_then(|directory| {
-                        let children = directory.children(cancelled, &mut report.skipped)?;
+                        let children = children_observed(
+                            &directory,
+                            id,
+                            cancelled,
+                            &mut report.skipped,
+                            observer,
+                        )?;
                         Ok((directory, children))
                     })
             } else {
+                observer.observe(&ScanEvent::DirectoryFinished {
+                    id,
+                    allocated: 0,
+                    complete: false,
+                    traversed: false,
+                });
                 // A repeated directory is already accounted for; don't descend again.
                 if stack.len() == 1 {
                     report.directories.push(Entry {
@@ -132,6 +282,8 @@ fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Resul
             };
             match opened {
                 Ok((directory, children)) => stack.push(Frame {
+                    id,
+                    skipped_before,
                     directory,
                     name,
                     children,
@@ -140,6 +292,16 @@ fn scan_opened(path: &Path, root: fs::File, cancelled: &AtomicBool) -> io::Resul
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => return Err(error),
                 Err(_) => {
                     report.skipped += 1;
+                    observer.observe(&ScanEvent::ReadError {
+                        parent: frame.id,
+                        name: Some(name.clone()),
+                    });
+                    observer.observe(&ScanEvent::DirectoryFinished {
+                        id,
+                        allocated: metadata.size,
+                        complete: false,
+                        traversed: false,
+                    });
                     add(&mut frame.total, metadata.size)?;
                     if stack.len() == 1 {
                         report.directories.push(Entry {
