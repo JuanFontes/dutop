@@ -97,12 +97,16 @@ pub fn run_native(
     cancelled: &AtomicBool,
     ui: &mut dyn UiSink,
 ) -> io::Result<RunOutcome> {
+    #[cfg(target_os = "macos")]
+    let mut source = NativeSource::default();
+    #[cfg(not(target_os = "macos"))]
+    let mut source = NativeSource;
     run_with_source(
         request,
         config,
         cancelled,
         ui,
-        &mut NativeSource::default(),
+        &mut source,
         SystemTime::now(),
     )
 }
