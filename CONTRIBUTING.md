@@ -49,7 +49,8 @@ meaningful comparison with installed release binaries.
 
 - macOS or Linux with Rust and Cargo.
 - Current development checks use **Rust 1.100.0**.
-- **Rust 1.85** is the tested minimum for the locked dependency graph. CI keeps
+- **Rust 1.85** is the tested minimum for the CLI and shared core. The Windows
+  desktop package requires **Rust 1.100.0**. CI keeps
   this check separate from builds with the release compiler.
 - Python 3.12+ is used by packaging and optional terminal tests. It is not a
   runtime dependency of `dutop`.
@@ -67,10 +68,11 @@ already cached.
 | `src/main.rs` | Command execution, terminal detection, progress, cancellation and exit handling. |
 | `src/cli.rs` | Arguments, validation, help and examples. |
 | `src/lib.rs` | Public modules and the shared top-count limit. |
-| `src/report.rs` | Report and entry data types. |
-| `src/scan/mod.rs` | Traversal, allocation accounting, ranking and partial results. |
-| `src/scan/unix.rs` | Native metadata and descriptor-relative filesystem access. |
-| `src/scan/observer.rs` | Raw traversal events, before hard-link attribution. |
+| `src/report.rs`, `src/scan/mod.rs` | Stable CLI imports re-exporting the shared core. |
+| `crates/dutop-core/src/scan/` | Shared traversal, allocation, ranking, observers and Unix/Windows backends. |
+| `crates/dutop-core/src/tree.rs` | Completed tree snapshots; ranked navigation without I/O. |
+| `crates/windows-fs/` | Isolated, read-only Windows metadata FFI. |
+| `crates/dutop-desktop/` | Windows GUI, background worker and saved-root preferences. |
 | `src/cache/` | Private SQLite observations, publication, eviction and descendant queries. |
 | `src/refresh/` | Full/incremental policy, bounded reconciliation, cancellation and UI updates. |
 | `src/changes/` | Coverage normalization and platform adapters. |
@@ -99,7 +101,9 @@ when the change crosses boundaries, and explain that impact in the pull request.
 | --- | --- |
 | Layout, colors, Unicode or clipping | `cargo test --locked --test render` |
 | Arguments, defaults, help or exit behavior | `cargo test --locked --test cli` |
-| Traversal or allocation accounting | `cargo test --locked --lib scan::tests` and `cargo test --locked --test scan` |
+| Traversal or allocation accounting | `cargo test --locked -p dutop-core` and `cargo test --locked --test scan --test scan_observer` |
+| Desktop scanning or preferences | `cargo test --locked -p dutop-desktop --no-default-features` |
+| Windows installer or artifacts | `python3 -m unittest discover -s tests/packaging -p test_windows_package.py`; Windows workflow MSI smoke test |
 | Cache storage or descendant accounting | `cargo test --locked --test cache_storage --test cache_query` |
 | Event coverage or incremental updates | `cargo test --locked --test change_coverage --test incremental`; on macOS also `cargo test --locked --test macos_changes` and `cargo test --locked -p dutop-macos-events --lib` |
 | Refresh or cache options | `cargo test --locked --test refresh --test cli_cache` |
@@ -120,12 +124,26 @@ real output over mocks. Derive expected values independently of the implementati
 When touching Rust code, also check formatting and lint the application:
 
 ```sh
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --locked --lib --bin dutop -- -D warnings
 ```
 
 Run `cargo fmt` to apply formatting. If you change dependencies, review the
 `Cargo.toml` and `Cargo.lock` diffs together and explain why the dependency is needed.
+
+### Windows desktop contributions
+
+Use `cargo run --locked -p dutop-desktop` on Windows. A plain `cargo build`
+continues to select only the CLI; do not make desktop dependencies mandatory for
+that package. Run `python3 scripts/check_cli_dependencies.py` after changing the
+workspace dependency graph. See [the Windows guide](docs/windows.md) for toolchains,
+MSI generation, architecture selection and manual UI checks.
+
+Keep filesystem access in the worker/core, never inside UI rendering. Preserve
+explicit partial/error states, cancellation and selection after a completed scan.
+New native Windows operations belong in `crates/windows-fs`; the core and desktop
+crates forbid unsafe Rust. The design reference is a concept, so do not present it
+as evidence that a build was visually tested. Capture the actual Windows window.
 
 ### Terminal behavior
 

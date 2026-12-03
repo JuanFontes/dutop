@@ -52,6 +52,16 @@ jobs:
         run: |
           python3 scripts/prepare_tap.py --artifacts artifacts \
             --version "${RELEASE_TAG#v}" --bundle release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: windows-desktop-*
+          path: windows-artifacts
+      - name: Verify and add the Windows desktop installers
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 scripts/windows_package.py bundle --artifacts windows-artifacts \
+            --version "${RELEASE_TAG#v}" --output release
       - name: Create a draft; publishing remains an explicit maintainer action
         env:
           GH_TOKEN: ${{ github.token }}

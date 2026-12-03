@@ -1,0 +1,13 @@
+[package]
+name = "dutop-windows-fs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Isolated Windows filesystem metadata bridge for dutop"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

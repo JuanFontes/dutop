@@ -1,0 +1,31 @@
+[package]
+name = "dutop-desktop"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+description = "Native Windows folder explorer for dutop"
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:rfd", "dep:egui-phosphor", "dep:wgpu"]
+
+[[bin]]
+name = "dutop-desktop"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[dependencies]
+dutop-core = { path = "../dutop-core" }
+eframe = { version = "=0.31.1", default-features = false, features = ["default_fonts", "wgpu", "accesskit"], optional = true }
+egui-phosphor = { version = "=0.9.0", optional = true }
+rfd = { version = "=0.15.4", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+wgpu = { version = "24", default-features = false, features = ["dx12"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"

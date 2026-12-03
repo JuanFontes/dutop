@@ -1,0 +1,37 @@
+param([Parameter(Mandatory)][string]$Msi)
+$ErrorActionPreference = 'Stop'
+$Msi = (Resolve-Path $Msi).Path
+$binary = Join-Path $env:LOCALAPPDATA 'Programs/dutop/dutop-desktop.exe'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'dutop.lnk'
+$log = Join-Path $PWD 'target/msi-install.log'
+$process = Start-Process msiexec.exe -ArgumentList @('/i', "`"$Msi`"", '/qn', '/norestart', '/l*v', "`"$log`"") -Wait -PassThru
+if ($process.ExitCode -notin @(0, 3010)) { Get-Content $log -Tail 100; throw "MSI install failed: $($process.ExitCode)" }
+try {
+    if (!(Test-Path $binary) -or !(Test-Path $shortcut)) { throw 'Executable or Start menu shortcut is missing' }
+    foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt')) {
+        if (!(Test-Path (Join-Path (Split-Path $binary) $name))) { throw "Missing $name" }
+    }
+    $versionOutput = Join-Path $PWD 'target/desktop-version.txt'
+    $versionCheck = Start-Process $binary -ArgumentList '--version' -RedirectStandardOutput $versionOutput -Wait -PassThru
+    if ($versionCheck.ExitCode -ne 0 -or (Get-Content $versionOutput -Raw) -notmatch '^dutop-desktop \d') { throw 'Installed executable failed version smoke check' }
+    $app = Start-Process $binary -PassThru
+    try {
+        $deadline = (Get-Date).AddSeconds(30)
+        do {
+            Start-Sleep -Milliseconds 250
+            $app.Refresh()
+            if ($app.HasExited) { throw "Desktop exited before showing a window: $($app.ExitCode)" }
+        } while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
+        if ($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'dutop') { throw 'Desktop did not show its main window' }
+        if (!$app.CloseMainWindow()) { throw 'Could not request normal desktop shutdown' }
+        if (!$app.WaitForExit(10000)) { throw 'Desktop did not stop after closing its window' }
+        if ($app.ExitCode -ne 0) { throw 'Desktop shutdown failed' }
+    } finally {
+        if (!$app.HasExited) { $app.Kill() }
+        $app.Dispose()
+    }
+} finally {
+    $remove = Start-Process msiexec.exe -ArgumentList @('/x', "`"$Msi`"", '/qn', '/norestart') -Wait -PassThru
+    if ($remove.ExitCode -notin @(0, 3010)) { throw "MSI uninstall failed: $($remove.ExitCode)" }
+    if ((Test-Path $binary) -or (Test-Path $shortcut)) { throw 'Uninstall left executable or shortcut behind' }
+}

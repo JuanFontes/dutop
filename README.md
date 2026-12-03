@@ -12,6 +12,7 @@ Two ranked panels. A complete total. Back to your shell.</p>
   <a href="https://github.com/JuanFontes/homebrew-tap"><img src="https://img.shields.io/badge/Homebrew-Install-FBB040?style=for-the-badge&amp;logo=homebrew&amp;logoColor=black" alt="Install with Homebrew"></a>
   <a href="#platform-support"><img src="https://img.shields.io/badge/macOS_%26_Linux-ARM64_%7C_x86__64-526D82?style=for-the-badge" alt="macOS and Linux on ARM64 and x86_64"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Debian-Packages-A81D33?style=for-the-badge&amp;logo=debian&amp;logoColor=white" alt="Debian packages"></a>
+  <a href="docs/windows.md"><img src="https://img.shields.io/badge/Windows-Desktop_Preview-CC9568?style=for-the-badge" alt="Windows desktop development preview"></a>
 </p>
 
 <p>
@@ -52,6 +53,11 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
+
+> **Windows desktop preview.** Choose a root folder, expand its size-ranked tree,
+> and inspect files without opening a terminal. A separate Rust desktop package
+> provides MSI and portable ZIP candidates for x64 and ARM64.
+> [See the design, preview builds and current limits](docs/windows.md).
 
 <a id="features"></a>
 
@@ -128,6 +134,23 @@ Hidden included · % uses full directory total · symlink targets excluded
 ```
 
 </details>
+
+## 🪟 A folder explorer for Windows
+
+**Pick a root. Follow the biggest folders. Find the files behind the number.**
+
+![Windows desktop design concept with expandable folder tree, saved roots and file details](docs/images/dutop-windows-concept.png)
+
+*Selected design concept with illustrative data, not an actual application screenshot.*
+
+The desktop preview keeps a scanned tree in memory, so expanding subfolders does
+not trigger another traversal. Select a folder to inspect its files, change **Top**
+from 1 to 99, or **Rescan** to refresh the observation. Any folder works, with or
+without Git. Saved root shortcuts persist; Windows scan snapshots currently do not.
+
+**Separate download, shared scanner.** GUI dependencies are kept out of Homebrew,
+Debian and macOS/Linux CLI binaries. Windows installers are development artifacts,
+not assets in the existing 0.2.0 release. [Windows guide →](docs/windows.md)
 
 <a id="usage"></a>
 
@@ -269,10 +292,12 @@ cargo build --release --locked
 | --- | --- | --- | --- |
 | macOS | Apple Silicon / Intel | macOS 13+ | macOS 15 |
 | Linux | ARM64 / Intel & AMD x86_64 | Static musl executable | Ubuntu 24.04 |
+| Windows desktop preview | ARM64 / Intel & AMD x86_64 | MSI and portable ZIP; DirectX 12 | Windows 11 ARM / Windows Server 2025 x64 workflow |
 
 Older macOS versions are deployment targets, not separate tested runners. Static
 Linux binaries avoid a glibc dependency; filesystem and kernel compatibility still
-matter. Windows is not implemented. See [release details](docs/releasing.md).
+matter. Windows is a separate desktop preview; manual VM validation is pending.
+See the [Windows guide](docs/windows.md) and [release details](docs/releasing.md).
 
 <a id="how-sizes-work"></a>
 

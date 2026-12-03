@@ -89,33 +89,7 @@ impl CacheConfig {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RootStamp {
-    pub path: PathBuf,
-    pub identity: FileIdentity,
-    pub birth_ns: Option<u128>,
-}
-impl RootStamp {
-    pub fn read(path: &Path) -> io::Result<Self> {
-        let path = fs::canonicalize(path)?;
-        let metadata = fs::metadata(&path)?;
-        if !metadata.is_dir() {
-            return Err(io::ErrorKind::NotADirectory.into());
-        }
-        Ok(Self {
-            path,
-            identity: FileIdentity {
-                device: metadata.dev(),
-                inode: metadata.ino(),
-            },
-            birth_ns: metadata
-                .created()
-                .ok()
-                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                .map(|d| d.as_nanos()),
-        })
-    }
-}
+pub use dutop_core::scan::RootStamp;
 
 #[derive(Debug)]
 pub struct CacheInfo {

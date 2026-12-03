@@ -7,7 +7,13 @@ description = "The largest immediate folders and files, with complete allocated 
 repository = "https://github.com/JuanFontes/dutop"
 license = "MIT"
 
+[workspace]
+members = ["crates/dutop-core", "crates/macos-events", "crates/windows-fs", "crates/dutop-desktop"]
+default-members = ["."]
+resolver = "2"
+
 [dependencies]
+dutop-core = { path = "crates/dutop-core" }
 clap = "4.6.7"
 rustix = { version = "1.1.5", features = ["termios", "fs", "process"] }
 signal-hook = { version = "0.3.18", default-features = false }

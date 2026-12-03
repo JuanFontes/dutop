@@ -20,11 +20,16 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt,clippy
-      - run: cargo +1.100.0 fmt --check
+      - run: cargo +1.100.0 fmt --all --check
       - run: cargo +1.100.0 fmt --manifest-path crates/macos-events/Cargo.toml --check
-      - run: cargo +1.100.0 clippy --locked --lib --bin dutop -- -D warnings
+      - run: cargo +1.100.0 clippy --locked -p dutop -p dutop-core --lib -- -D warnings
       - run: cargo fetch --locked
       - run: python3 -m unittest discover -s tests/packaging -v
+      - name: Verify CLI dependency isolation
+        run: python3 scripts/check_cli_dependencies.py
+
+  windows:
+    uses: ./.github/workflows/windows.yml
 
   msrv:
     runs-on: ubuntu-24.04

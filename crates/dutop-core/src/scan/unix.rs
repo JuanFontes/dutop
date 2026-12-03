@@ -12,46 +12,7 @@ use std::{
 
 pub(super) struct Directory(pub File);
 
-pub(super) struct Info {
-    pub identity: (u64, u64),
-    pub size: u64,
-    pub links: u64,
-    pub folder: bool,
-    pub symlink: bool,
-    pub modified_ns: i128,
-    pub changed_ns: i128,
-}
-
-impl Info {
-    pub fn entry(
-        &self,
-        id: super::observer::NodeId,
-        parent: Option<super::observer::NodeId>,
-        name: OsString,
-    ) -> super::observer::ObservedEntry {
-        use crate::report::EntryKind;
-        super::observer::ObservedEntry {
-            id,
-            parent,
-            name,
-            kind: if self.folder {
-                EntryKind::Folder
-            } else if self.symlink {
-                EntryKind::Link
-            } else {
-                EntryKind::File
-            },
-            identity: super::observer::FileIdentity {
-                device: self.identity.0,
-                inode: self.identity.1,
-            },
-            allocated: self.size,
-            links: self.links,
-            modified_ns: self.modified_ns,
-            changed_ns: self.changed_ns,
-        }
-    }
-}
+use super::Info;
 
 // The native stat field types differ between Darwin and Linux.
 #[allow(clippy::unnecessary_cast)]
