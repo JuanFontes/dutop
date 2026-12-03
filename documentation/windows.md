@@ -15,7 +15,8 @@ is not a screenshot of a running build. OS chrome and exact rendering can differ
 
 ## Get a preview build
 
-1. Open [Windows desktop Actions](https://github.com/JuanFontes/dutop/actions/workflows/windows.yml).
+1. Open [CI Actions](https://github.com/JuanFontes/dutop/actions/workflows/ci.yml)
+   and select the Windows desktop development branch.
 2. Select a successful run and download `windows-desktop-x64` or
    `windows-desktop-arm64`. GitHub requires sign-in to download Actions artifacts.
 3. Extract that artifact. It contains an MSI, a portable ZIP and `SHA256SUMS`.
@@ -98,6 +99,11 @@ CI tests allocation, hard links, sparse files, junction exclusion, tree navigati
 worker replacement and preference persistence. It then builds the native executable,
 creates the MSI/ZIP and checks MSI install, window launch, normal exit and uninstall.
 That smoke test does not replace checking the actual UI in a Windows VM.
+
+Each architecture runs in its own native Windows job. Cargo downloads and build
+outputs are cached by toolchain, architecture and both lockfiles. Windows MSI and
+window-launch checks do not use the Linux Docker builder. macOS and Linux retain
+their own native package jobs; the optional Dockerfile only produces Linux packages.
 
 ## Why the other downloads stay small
 

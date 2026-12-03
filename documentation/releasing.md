@@ -110,6 +110,9 @@ unprivileged builder. Use native CI results as the release evidence; emulation i
 useful for a local check but does not replace testing on the intended architecture.
 
 Docker cannot produce the macOS artifacts. Build them on the native macOS runners.
+The Docker context excludes desktop sources and Windows installer licenses, so
+GUI-only changes do not invalidate the Linux compilation layer. Windows has
+separate native x64/ARM64 jobs with Cargo caching and MSI smoke checks.
 
 ## Homebrew terminology
 

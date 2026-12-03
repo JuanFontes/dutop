@@ -13,7 +13,8 @@ try {
     }
     $versionOutput = Join-Path $PWD 'target/desktop-version.txt'
     $versionCheck = Start-Process $binary -ArgumentList '--version' -RedirectStandardOutput $versionOutput -Wait -PassThru
-    if ($versionCheck.ExitCode -ne 0 -or (Get-Content $versionOutput -Raw) -notmatch '^dutop-desktop \d') { throw 'Installed executable failed version smoke check' }
+    $expectedVersion = python -c "import tomllib; print('dutop-desktop ' + tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
+    if ($versionCheck.ExitCode -ne 0 -or (Get-Content $versionOutput -Raw).Trim() -ne $expectedVersion) { throw 'Installed executable failed exact-version smoke check' }
     $app = Start-Process $binary -PassThru
     try {
         $deadline = (Get-Date).AddSeconds(30)

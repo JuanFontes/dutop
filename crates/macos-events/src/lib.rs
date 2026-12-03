@@ -526,7 +526,9 @@ mod callback_ownership_tests {
             drops: drops.clone(),
         });
         let callback = owned.as_ptr();
-        let mut moved = Some(owned).take().unwrap();
+        let mut holder = Some(owned);
+        let mut moved = holder.take().unwrap();
+        assert!(holder.is_none());
         // SAFETY: the raw-owned allocation outlives this callback, with no active reference.
         unsafe {
             (*callback).number = 42;
