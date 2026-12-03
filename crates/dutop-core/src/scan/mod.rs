@@ -417,7 +417,7 @@ mod tests {
 }
 
 pub(super) struct Info {
-    pub identity: (u64, u64),
+    pub identity: (u64, observer::FileIndex),
     pub size: u64,
     pub links: u64,
     pub folder: bool,

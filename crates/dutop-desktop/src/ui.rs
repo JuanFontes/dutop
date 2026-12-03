@@ -26,41 +26,7 @@ pub struct Desktop {
 #[allow(clippy::collapsible_if)] // Keep OS-gated UI actions readable across targets.
 impl Desktop {
     pub fn new(cc: &eframe::CreationContext<'_>, root: Option<PathBuf>) -> Self {
-        let mut fonts = egui::FontDefinitions::default();
-        #[cfg(windows)]
-        if let Some(windir) = std::env::var_os("WINDIR") {
-            if let Ok(data) = std::fs::read(PathBuf::from(windir).join("Fonts/segoeui.ttf")) {
-                fonts
-                    .font_data
-                    .insert("Segoe UI".into(), egui::FontData::from_owned(data).into());
-                fonts
-                    .families
-                    .entry(egui::FontFamily::Proportional)
-                    .or_default()
-                    .insert(0, "Segoe UI".into());
-            }
-        }
-        egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
-        cc.egui_ctx.set_fonts(fonts);
-        let mut style = (*cc.egui_ctx.style()).clone();
-        style.visuals = egui::Visuals::dark();
-        style.visuals.panel_fill = BG;
-        style.visuals.window_fill = BG;
-        style.visuals.override_text_color = Some(TEXT);
-        style.visuals.selection.bg_fill = SELECTED;
-        style.visuals.widgets.noninteractive.bg_stroke.color = LINE;
-        style.spacing.item_spacing = Vec2::new(10.0, 12.0);
-        style.spacing.button_padding = Vec2::new(14.0, 9.0);
-        style
-            .text_styles
-            .insert(egui::TextStyle::Body, egui::FontId::proportional(17.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Button, egui::FontId::proportional(17.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Heading, egui::FontId::proportional(26.0));
-        cc.egui_ctx.set_style(style);
+        configure_context(&cc.egui_ctx);
         let settings_path = Settings::location();
         let settings = settings_path
             .as_deref()
@@ -217,6 +183,12 @@ impl Desktop {
 
 impl eframe::App for Desktop {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.render(ctx);
+    }
+}
+
+impl Desktop {
+    fn render(&mut self, ctx: &egui::Context) {
         if self.controller.poll() {
             self.expanded.clear();
             if let Some(tree) = &self.controller.snapshot {
@@ -298,8 +270,10 @@ impl eframe::App for Desktop {
                                 |ui| {
                                     ui.heading("Folders by size");
                                     ui.add_space(12.0);
-                                    egui::ScrollArea::vertical()
+                                    egui::ScrollArea::both()
                                         .id_salt("folder-tree")
+                                        .max_width(width * 0.57)
+                                        .auto_shrink([false, false])
                                         .max_height(height - 52.0)
                                         .show(ui, |ui| {
                                             folder_tree(
@@ -429,7 +403,8 @@ fn folder_tree(
             .corner_radius(4)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.add_space((depth.min(12) * 16) as f32);
+                    let indent = (depth.min(12) * 16) as f32;
+                    ui.add_space(indent.min((ui.available_width() - 330.0).max(0.0)));
                     let arrow = if open {
                         icons::CARET_DOWN
                     } else {
@@ -616,5 +591,106 @@ fn display_path(path: &Path) -> String {
         format!(r"\\{unc}")
     } else {
         value.strip_prefix(r"\\?\").unwrap_or(&value).to_owned()
+    }
+}
+
+#[allow(clippy::collapsible_if)]
+fn configure_context(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    #[cfg(windows)]
+    if let Some(windir) = std::env::var_os("WINDIR") {
+        if let Ok(data) = std::fs::read(PathBuf::from(windir).join("Fonts/segoeui.ttf")) {
+            fonts
+                .font_data
+                .insert("Segoe UI".into(), egui::FontData::from_owned(data).into());
+            fonts
+                .families
+                .entry(egui::FontFamily::Proportional)
+                .or_default()
+                .insert(0, "Segoe UI".into());
+        }
+    }
+    egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
+    ctx.set_fonts(fonts);
+    let mut style = (*ctx.style()).clone();
+    style.visuals = egui::Visuals::dark();
+    style.visuals.panel_fill = BG;
+    style.visuals.window_fill = BG;
+    style.visuals.override_text_color = Some(TEXT);
+    style.visuals.selection.bg_fill = SELECTED;
+    style.visuals.widgets.noninteractive.bg_stroke.color = LINE;
+    style.spacing.item_spacing = Vec2::new(10.0, 12.0);
+    style.spacing.button_padding = Vec2::new(14.0, 9.0);
+    style
+        .text_styles
+        .insert(egui::TextStyle::Body, egui::FontId::proportional(17.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Button, egui::FontId::proportional(17.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Heading, egui::FontId::proportional(26.0));
+    ctx.set_style(style);
+}
+
+#[cfg(test)]
+#[allow(clippy::field_reassign_with_default, clippy::collapsible_if)]
+mod tests {
+    use super::*;
+    #[test]
+    fn deep_tree_keeps_file_details_inside_the_smallest_window() {
+        let root = tempfile::tempdir().unwrap();
+        let mut path = root.path().to_path_buf();
+        for _ in 0..14 {
+            path.push("a-long-folder-name");
+            std::fs::create_dir(&path).unwrap();
+        }
+        let snapshot =
+            Snapshot::scan(root.path(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let expanded = (0..snapshot.nodes.len()).collect();
+        let mut controller = Controller::default();
+        controller.snapshot = Some(snapshot);
+        let mut app = Desktop {
+            controller,
+            settings: Settings::default(),
+            settings_path: None,
+            expanded,
+        };
+        let ctx = egui::Context::default();
+        configure_context(&ctx);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(920.0, 620.0));
+        let mut shapes = vec![];
+        for _ in 0..3 {
+            shapes = ctx
+                .run(
+                    egui::RawInput {
+                        screen_rect: Some(screen),
+                        ..Default::default()
+                    },
+                    |ctx| app.render(ctx),
+                )
+                .shapes;
+        }
+        let title = shapes
+            .iter()
+            .find_map(|shape| {
+                if let egui::Shape::Text(text) = &shape.shape {
+                    if text.galley.text() == "Largest files" {
+                        return Some((text, shape.clip_rect));
+                    }
+                }
+                None
+            })
+            .expect("file details title must remain rendered");
+        let bounds = egui::Rect::from_min_size(title.0.pos, title.0.galley.size());
+        assert!(
+            bounds.right() <= screen.right() - 20.0,
+            "details escaped the window: {bounds:?}"
+        );
+        assert!(
+            bounds.left() < 660.0,
+            "tree pushed details beyond its column: {bounds:?}"
+        );
+        assert!(title.1.intersects(bounds), "details are clipped away");
     }
 }

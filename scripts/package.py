@@ -57,11 +57,12 @@ def checksums(files, output):
 
 def notices(destination, target, package_name='dutop'):
     """Retain licenses for this target's normal and build dependency graph."""
+    manifest = ROOT / ('crates/dutop-desktop/Cargo.toml' if package_name == 'dutop-desktop' else 'Cargo.toml')
     metadata = json.loads(subprocess.check_output(
-        ['cargo', 'metadata', '--locked', '--offline', '--filter-platform', target,
+        ['cargo', 'metadata', '--manifest-path', str(manifest), '--locked', '--offline', '--filter-platform', target,
          '--format-version', '1'], cwd=ROOT))
     tree = subprocess.check_output(
-        ['cargo', 'tree', '--locked', '--offline', '-p', package_name, '--target', target,
+        ['cargo', 'tree', '--manifest-path', str(manifest), '--locked', '--offline', '-p', package_name, '--target', target,
          '--edges', 'normal,build', '--prefix', 'none', '--format', '{p}'],
         cwd=ROOT, text=True)
     included = {tuple(line.split()[:2]) for line in tree.splitlines()}
@@ -233,8 +234,9 @@ def main():
     if args.command == 'formula':
         print(formula(args.version, args.checksums.read_text()), end='')
         return
+    manifest = ROOT / 'Cargo.toml'
     metadata = json.loads(subprocess.check_output(
-        ['cargo', 'metadata', '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
+        ['cargo', 'metadata', '--manifest-path', str(manifest), '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
     version = next(p['version'] for p in metadata['packages'] if p['name'] == 'dutop')
     validate(version, args.target)
     binary = args.binary.resolve(strict=True)

@@ -57,7 +57,7 @@ impl Directory {
     pub fn child_info(&self, name: &OsStr) -> io::Result<Info> {
         metadata(&self.child(name)?)
     }
-    pub fn open_child(&self, name: &OsStr, expected: (u64, u64)) -> io::Result<Self> {
+    pub fn open_child(&self, name: &OsStr, expected: (u64, u128)) -> io::Result<Self> {
         let directory = Self(self.child(name)?);
         let info = directory.info()?;
         if !info.folder || info.identity != expected {

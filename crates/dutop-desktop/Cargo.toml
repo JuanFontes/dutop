@@ -6,6 +6,12 @@ rust-version = "1.100"
 license = "MIT"
 description = "Native Windows folder explorer for dutop"
 
+[workspace]
+
+[profile.release]
+lto = "thin"
+strip = true
+
 [features]
 default = ["gui"]
 gui = ["dep:eframe", "dep:rfd", "dep:egui-phosphor", "dep:wgpu"]

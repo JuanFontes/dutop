@@ -102,7 +102,7 @@ when the change crosses boundaries, and explain that impact in the pull request.
 | Layout, colors, Unicode or clipping | `cargo test --locked --test render` |
 | Arguments, defaults, help or exit behavior | `cargo test --locked --test cli` |
 | Traversal or allocation accounting | `cargo test --locked -p dutop-core` and `cargo test --locked --test scan --test scan_observer` |
-| Desktop scanning or preferences | `cargo test --locked -p dutop-desktop --no-default-features` |
+| Desktop scanning or preferences | `cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features` |
 | Windows installer or artifacts | `python3 -m unittest discover -s tests/packaging -p test_windows_package.py`; Windows workflow MSI smoke test |
 | Cache storage or descendant accounting | `cargo test --locked --test cache_storage --test cache_query` |
 | Event coverage or incremental updates | `cargo test --locked --test change_coverage --test incremental`; on macOS also `cargo test --locked --test macos_changes` and `cargo test --locked -p dutop-macos-events --lib` |
@@ -133,7 +133,7 @@ Run `cargo fmt` to apply formatting. If you change dependencies, review the
 
 ### Windows desktop contributions
 
-Use `cargo run --locked -p dutop-desktop` on Windows. A plain `cargo build`
+Use `cargo run --locked --manifest-path crates/dutop-desktop/Cargo.toml` on Windows. A plain `cargo build`
 continues to select only the CLI; do not make desktop dependencies mandatory for
 that package. Run `python3 scripts/check_cli_dependencies.py` after changing the
 workspace dependency graph. See [the Windows guide](docs/windows.md) for toolchains,

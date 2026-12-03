@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt,clippy
       - run: cargo +1.100.0 fmt --all --check
+      - run: cargo +1.100.0 fmt --manifest-path crates/dutop-desktop/Cargo.toml --check
       - run: cargo +1.100.0 fmt --manifest-path crates/macos-events/Cargo.toml --check
       - run: cargo +1.100.0 clippy --locked -p dutop -p dutop-core --lib -- -D warnings
       - run: cargo fetch --locked

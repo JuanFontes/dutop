@@ -252,6 +252,16 @@
         "path": "zakarumych_gpu-alloc_61020bdcb4eb/COPYING",
         "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314",
         "source": "https://github.com/zakarumych/gpu-alloc/blob/61020bdcb4eb04fca6bbf748aeb9570e859236e0/COPYING"
+      },
+      {
+        "path": "zakarumych_gpu-alloc_61020bdcb4eb/license/MIT",
+        "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879",
+        "source": "https://github.com/zakarumych/gpu-alloc/blob/61020bdcb4eb04fca6bbf748aeb9570e859236e0/license/MIT"
+      },
+      {
+        "path": "zakarumych_gpu-alloc_61020bdcb4eb/license/APACHE",
+        "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08",
+        "source": "https://github.com/zakarumych/gpu-alloc/blob/61020bdcb4eb04fca6bbf748aeb9570e859236e0/license/APACHE"
       }
     ]
   },
@@ -263,6 +273,16 @@
         "path": "zakarumych_gpu-alloc_7ddd1fe576fc/COPYING",
         "sha256": "12121dfa588677007848ab922a45a1e3248868f6ff063598fceb3141d7897314",
         "source": "https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/COPYING"
+      },
+      {
+        "path": "zakarumych_gpu-alloc_7ddd1fe576fc/license/MIT",
+        "sha256": "f774bf68151714985324d90adbd59e8f271b7ba518608d871b6ba16464692879",
+        "source": "https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/license/MIT"
+      },
+      {
+        "path": "zakarumych_gpu-alloc_7ddd1fe576fc/license/APACHE",
+        "sha256": "58317934bf818c379e4215fad7e8dfb6812edff32c9557b8b039343f69711e08",
+        "source": "https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/license/APACHE"
       }
     ]
   },
@@ -274,6 +294,16 @@
         "path": "zakarumych_gpu-descriptor_bb28b4e55b74/COPYING",
         "sha256": "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613",
         "source": "https://github.com/zakarumych/gpu-descriptor/blob/bb28b4e55b742e0ea3e7a0968e7ee6287ba0e06a/COPYING"
+      },
+      {
+        "path": "zakarumych_gpu-descriptor_bb28b4e55b74/license/MIT",
+        "sha256": "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8",
+        "source": "https://github.com/zakarumych/gpu-descriptor/blob/bb28b4e55b742e0ea3e7a0968e7ee6287ba0e06a/license/MIT"
+      },
+      {
+        "path": "zakarumych_gpu-descriptor_bb28b4e55b74/license/APACHE",
+        "sha256": "6bec8c944a6d4251be50ac86bb4ca360bcce5aea472505dee2800e160bf1cdbf",
+        "source": "https://github.com/zakarumych/gpu-descriptor/blob/bb28b4e55b742e0ea3e7a0968e7ee6287ba0e06a/license/APACHE"
       }
     ]
   },
@@ -285,6 +315,16 @@
         "path": "zakarumych_gpu-descriptor_9f2fb9546591/COPYING",
         "sha256": "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613",
         "source": "https://github.com/zakarumych/gpu-descriptor/blob/9f2fb9546591322e7b77ee1e79385e01effd85e4/COPYING"
+      },
+      {
+        "path": "zakarumych_gpu-descriptor_9f2fb9546591/license/MIT",
+        "sha256": "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8",
+        "source": "https://github.com/zakarumych/gpu-descriptor/blob/9f2fb9546591322e7b77ee1e79385e01effd85e4/license/MIT"
+      },
+      {
+        "path": "zakarumych_gpu-descriptor_9f2fb9546591/license/APACHE",
+        "sha256": "6bec8c944a6d4251be50ac86bb4ca360bcce5aea472505dee2800e160bf1cdbf",
+        "source": "https://github.com/zakarumych/gpu-descriptor/blob/9f2fb9546591322e7b77ee1e79385e01effd85e4/license/APACHE"
       }
     ]
   },

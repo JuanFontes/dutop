@@ -78,6 +78,11 @@ impl Controller {
             }
             Ok(result) => result,
         };
+        let result = if job.cancel.load(Ordering::Relaxed) {
+            Err(io::Error::new(io::ErrorKind::Interrupted, "Scan cancelled"))
+        } else {
+            result
+        };
         self.job = None;
         match result {
             Ok(snapshot) => {
@@ -106,5 +111,38 @@ impl Controller {
 impl Drop for Controller {
     fn drop(&mut self) {
         self.cancel();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancellation_wins_over_a_completed_but_unconsumed_result() {
+        let previous = tempfile::tempdir().unwrap();
+        let replacement = tempfile::tempdir().unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (sender, receiver) = mpsc::sync_channel(1);
+        sender
+            .send(Snapshot::scan(replacement.path(), &cancel))
+            .unwrap();
+        let mut controller = Controller {
+            snapshot: Some(Snapshot::scan(previous.path(), &cancel).unwrap()),
+            job: Some(Job {
+                result: receiver,
+                cancel,
+                entries: Arc::new(AtomicUsize::new(0)),
+            }),
+            selected: 0,
+            error: None,
+            status: String::new(),
+        };
+        let old_root = controller.snapshot.as_ref().unwrap().root.clone();
+        controller.cancel();
+        assert!(!controller.poll());
+        assert_eq!(controller.snapshot.as_ref().unwrap().root, old_root);
+        assert!(!controller.busy());
+        assert!(controller.status.contains("cancelled"));
     }
 }

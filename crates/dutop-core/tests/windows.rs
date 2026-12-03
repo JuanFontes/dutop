@@ -3,6 +3,25 @@ use dutop_core::{report::EntryKind, scan::scan};
 use std::{fs, process::Command, sync::atomic::AtomicBool};
 
 #[test]
+fn refs_identity_preserves_high_bits_for_deduplication() {
+    use dutop_core::scan::observer::FileIdentity;
+    let first = FileIdentity {
+        device: 1,
+        inode: (1_u128 << 100) | 42,
+    };
+    let second = FileIdentity {
+        device: 1,
+        inode: (2_u128 << 100) | 42,
+    };
+    let ids = std::collections::HashSet::from([first, second]);
+    assert_eq!(
+        ids.len(),
+        2,
+        "different ReFS files must not be deduplicated"
+    );
+}
+
+#[test]
 fn native_allocations_hidden_unicode_and_hardlinks() {
     let temp = tempfile::tempdir().unwrap();
     fs::write(temp.path().join("ação.txt"), [7; 16384]).unwrap();

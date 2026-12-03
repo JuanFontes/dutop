@@ -13,6 +13,13 @@ checks the declared Rust 1.85 minimum.
 | Linux ARM64 | `aarch64-unknown-linux-musl` | `.tar.gz` | `arm64.deb` |
 | Linux AMD64 | `x86_64-unknown-linux-musl` | `.tar.gz` | `amd64.deb` |
 
+The Windows desktop adds separate MSI and portable ZIP artifacts for
+`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`. Its workspace and lockfile
+live in `crates/dutop-desktop`; GUI dependencies never enter the Unix CLI packages.
+Windows builds use Rust 1.100.0 and static MSVC runtime linking. MSI packages are
+per-user and currently unsigned. See [the Windows guide](windows.md) for limits
+and manual validation that remains pending.
+
 macOS has deployment target 13.0; native CI runs on macOS 15, not every older
 macOS version. Linux is statically linked with musl; native CI runs on Ubuntu
 24.04. Static linking avoids a host glibc version dependency, but does not promise
@@ -20,10 +27,14 @@ compatibility with every kernel or filesystem.
 
 ## Validate a candidate
 
-1. Update Cargo version and lockfile together, and edit `docs/release-notes.md`.
+1. Update the root, core and desktop package versions together, refresh both
+   lockfiles, and edit `docs/release-notes.md`.
 2. Open a development PR. CI tests all four native targets, Rust 1.85, terminal
    behavior, archive contents, Debian install/uninstall and Homebrew install/test/
-   uninstall. Permission checks run as unprivileged users.
+   uninstall. Permission checks run as unprivileged users. Windows CI tests native
+   allocation and navigation on x64 and ARM64, then builds, installs, launches,
+   closes and uninstalls each MSI. Also review the interface on a real Windows
+   desktop before describing the preview as manually verified.
 3. Review the source, dependency changes, license notices and CI evidence.
 4. Integrate the reviewed commit and create its exact version tag, for example
    `v0.1.0`. Do not move a published tag or replace an existing artifact.
@@ -44,7 +55,12 @@ Confirm the run's `head_sha`, conclusion, branch and workflow, download all four
 `dutop-*` artifacts from that run, and use `prepare_tap.py --bundle` to verify the
 six native packages and generate the release formula. Tag that same commit,
 create a draft with the verified bundle and `docs/release-notes.md`, then follow
-steps 6–7. Never substitute artifacts from a different commit or a partial run.
+steps 6–7. For a release that includes Windows, also download both
+`windows-desktop-*` artifacts from that same run and append their four verified
+packages with `python3 scripts/windows_package.py bundle --artifacts windows-artifacts
+--output release-bundle --version VERSION`. The draft-release workflow performs
+this step automatically. Never substitute artifacts from a different commit or
+a partial run.
 
 For the first release, the source repository must become public before publishing
 a formula for anonymous downloads. Review visibility separately from a private CI

@@ -52,6 +52,9 @@ impl Snapshot {
         builder.snapshot.skipped = report.skipped;
         // Rank once, not on every UI frame. Queries are bounded by the top limit.
         for i in 0..builder.snapshot.nodes.len() {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let mut children = std::mem::take(&mut builder.snapshot.nodes[i].children);
             children.sort_unstable_by(|&a, &b| {
                 let nodes = &builder.snapshot.nodes;
@@ -61,6 +64,9 @@ impl Snapshot {
                     .then_with(|| nodes[a].name.cmp(&nodes[b].name))
             });
             builder.snapshot.nodes[i].children = children;
+        }
+        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(io::ErrorKind::Interrupted.into());
         }
         Ok(builder.snapshot)
     }

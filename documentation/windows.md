@@ -78,21 +78,21 @@ retain a Rust 1.85 floor; the graphical package has its own newer toolchain floo
 
 ```powershell
 cargo test --locked -p dutop-core
-cargo test --locked -p dutop-desktop --no-default-features
-cargo run --locked -p dutop-desktop
+cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features
+cargo run --locked --manifest-path crates/dutop-desktop/Cargo.toml
 ```
 
 For a distributable native build:
 
 ```powershell
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
-cargo build --release --locked -p dutop-desktop --target aarch64-pc-windows-msvc
+cargo build --release --locked --manifest-path crates/dutop-desktop/Cargo.toml --target-dir target --target aarch64-pc-windows-msvc
 ./scripts/windows_package.ps1 -Target aarch64-pc-windows-msvc
 ```
 
 Use `x86_64-pc-windows-msvc` on x64. Packaging also requires Python 3.12+ and
 the .NET SDK; the script installs pinned WiX 4.0.6 in `.wix`. These are build tools,
-not application runtime dependencies. Run packaging from a clean staging directory.
+not application runtime dependencies. Each packaging run uses a new temporary staging directory.
 
 CI tests allocation, hard links, sparse files, junction exclusion, tree navigation,
 worker replacement and preference persistence. It then builds the native executable,
@@ -102,6 +102,7 @@ That smoke test does not replace checking the actual UI in a Windows VM.
 ## Why the other downloads stay small
 
 `dutop-core` contains filesystem/report code. `dutop-desktop` owns egui, wgpu and
-the folder picker. The root `dutop` package is still the default build and has no
+the folder picker. The desktop has its own workspace and lockfile. The root `dutop` package remains
+the default build and has no
 dependency on the desktop crate. Homebrew and Debian packaging select only the
 CLI. CI rejects GUI dependencies in all four existing CLI target graphs.

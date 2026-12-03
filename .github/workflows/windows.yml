@@ -1,7 +1,5 @@
 name: Windows desktop
 on:
-  push:
-    branches: [feat/windows-desktop]
   workflow_dispatch:
   workflow_call:
 
@@ -28,6 +26,7 @@ jobs:
       RUSTFLAGS: '-C target-feature=+crt-static'
       DOTNET_ROLL_FORWARD: Major
       TARGET: ${{ matrix.target }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,14 +36,27 @@ jobs:
           python-version: '3.12'
       - name: Install native Rust toolchain
         run: rustup toolchain install 1.100.0 --profile minimal --component clippy --target $env:TARGET
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: rust-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-
       - name: Test native allocation and snapshot navigation
         run: cargo test --locked -p dutop-core --target $env:TARGET
       - name: Test background scanning and preferences
-        run: cargo test --locked -p dutop-desktop --no-default-features --target $env:TARGET
+        run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features --target $env:TARGET
       - name: Check Windows adapter and desktop
-        run: cargo clippy --locked -p dutop-windows-fs -p dutop-desktop --all-targets --target $env:TARGET -- -D warnings
+        run: cargo clippy --locked --manifest-path crates/dutop-desktop/Cargo.toml --all-targets --target $env:TARGET -- -D warnings
+      - name: Check isolated Windows FFI
+        run: cargo clippy --locked -p dutop-windows-fs --target $env:TARGET -- -D warnings
+      - name: Check GUI layout at the minimum window size
+        run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --lib ui::tests --target $env:TARGET
       - name: Build standalone desktop executable
-        run: cargo build --locked --release -p dutop-desktop --target $env:TARGET
+        run: cargo build --locked --release --manifest-path crates/dutop-desktop/Cargo.toml --target $env:TARGET
       - name: Generate MSI, portable ZIP, and checksums
         run: ./scripts/windows_package.ps1 -Target $env:TARGET
       - name: Install, launch, and uninstall MSI
@@ -64,3 +76,11 @@ jobs:
           name: windows-diagnostics-${{ matrix.arch }}
           path: target/msi-install.log
           if-no-files-found: ignore
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always() && steps.rust-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}

@@ -8,7 +8,7 @@ $arch = switch ($Target) {
 }
 $version = python -c "import tomllib; print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
 $msiVersion = ($version -split '-')[0]
-$stage = Join-Path $PWD "target/windows-stage-$arch"
+$stage = Join-Path ([IO.Path]::GetTempPath()) ("dutop-windows-$arch-" + [guid]::NewGuid().ToString('N'))
 $output = Join-Path $PWD 'dist/windows'
 New-Item -ItemType Directory -Force $output | Out-Null
 python scripts/windows_package.py stage --binary "target/$Target/release/dutop-desktop.exe" --target $Target --output $stage

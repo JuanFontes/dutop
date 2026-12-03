@@ -11,7 +11,7 @@ use std::{
 use windows_sys::Win32::Storage::FileSystem::*;
 
 pub struct Info {
-    pub identity: (u64, u64),
+    pub identity: (u64, u128),
     pub allocated: u64,
     pub links: u64,
     pub directory: bool,
@@ -37,7 +37,7 @@ pub fn info(file: &File) -> io::Result<Info> {
     let (basic, standard, identity) = unsafe {
         let mut basic: FILE_BASIC_INFO = std::mem::zeroed();
         let mut standard: FILE_STANDARD_INFO = std::mem::zeroed();
-        let mut identity: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed();
+        let mut identity: FILE_ID_INFO = std::mem::zeroed();
         if GetFileInformationByHandleEx(
             handle,
             FileBasicInfo,
@@ -50,14 +50,19 @@ pub fn info(file: &File) -> io::Result<Info> {
                 (&mut standard as *mut FILE_STANDARD_INFO).cast(),
                 size_of::<FILE_STANDARD_INFO>() as u32,
             ) == 0
-            || GetFileInformationByHandle(handle, &mut identity) == 0
+            || GetFileInformationByHandleEx(
+                handle,
+                FileIdInfo,
+                (&mut identity as *mut FILE_ID_INFO).cast(),
+                size_of::<FILE_ID_INFO>() as u32,
+            ) == 0
         {
             return Err(io::Error::last_os_error());
         }
         (basic, standard, identity)
     };
     let reparse = basic.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
-    let directory = standard.Directory != 0 && !reparse;
+    let directory = standard.Directory && !reparse;
     let mut allocated = standard.AllocationSize;
     if !directory
         && !reparse
@@ -81,8 +86,8 @@ pub fn info(file: &File) -> io::Result<Info> {
     }
     Ok(Info {
         identity: (
-            u64::from(identity.dwVolumeSerialNumber),
-            (u64::from(identity.nFileIndexHigh) << 32) | u64::from(identity.nFileIndexLow),
+            identity.VolumeSerialNumber,
+            u128::from_le_bytes(identity.FileId.Identifier),
         ),
         allocated: u64::try_from(allocated).map_err(|_| io::Error::other("Negative allocation"))?,
         links: u64::from(standard.NumberOfLinks),

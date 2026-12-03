@@ -4,10 +4,16 @@ use std::ffi::OsString;
 
 pub type NodeId = u64;
 
+// Windows/ReFS requires the full 128-bit file ID. Unix cache blobs stay 64-bit.
+#[cfg(windows)]
+pub type FileIndex = u128;
+#[cfg(not(windows))]
+pub type FileIndex = u64;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileIdentity {
     pub device: u64,
-    pub inode: u64,
+    pub inode: FileIndex,
 }
 
 #[derive(Debug, Clone)]
