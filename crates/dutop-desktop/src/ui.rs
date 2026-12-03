@@ -538,14 +538,19 @@ fn details(ui: &mut egui::Ui, tree: &Snapshot, selected: usize, top: usize) {
         .clicked()
     {
         #[cfg(windows)]
-        if let Err(error) = std::process::Command::new("explorer.exe")
-            .arg(&path)
-            .spawn()
         {
-            rfd::MessageDialog::new()
-                .set_title("Could not open Explorer")
-                .set_description(error.to_string())
-                .show();
+            use std::os::windows::ffi::{OsStrExt, OsStringExt};
+            let units: Vec<_> = path.as_os_str().encode_wide().collect();
+            let argument = std::ffi::OsString::from_wide(&crate::shell::explorer_units(&units));
+            if let Err(error) = std::process::Command::new("explorer.exe")
+                .arg(argument)
+                .spawn()
+            {
+                rfd::MessageDialog::new()
+                    .set_title("Could not open Explorer")
+                    .set_description(error.to_string())
+                    .show();
+            }
         }
     }
     ui.add_space(16.0);

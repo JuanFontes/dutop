@@ -10,7 +10,7 @@
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="dutop">
-          <Component Id="DesktopFiles" Guid="*">
+          <Component Id="DesktopFiles" Guid="$(var.DesktopFilesGuid)">
             <RegistryValue Root="HKCU" Key="Software\JuanFontes\dutop-desktop" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
             <File Id="DesktopExe" Source="$(var.Stage)/dutop-desktop.exe" />
             <File Source="$(var.Stage)/LICENSE" />
