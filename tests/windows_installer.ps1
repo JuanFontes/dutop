@@ -15,15 +15,19 @@ try {
     $versionCheck = Start-Process $binary -ArgumentList '--version' -RedirectStandardOutput $versionOutput -Wait -PassThru
     $expectedVersion = python -c "import tomllib; print('dutop-desktop ' + tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
     if ($versionCheck.ExitCode -ne 0 -or (Get-Content $versionOutput -Raw).Trim() -ne $expectedVersion) { throw 'Installed executable failed exact-version smoke check' }
-    $app = Start-Process $binary -PassThru
+    $desktopError = Join-Path $PWD 'target/desktop-stderr.txt'
+    $app = Start-Process $binary -RedirectStandardError $desktopError -PassThru
     try {
         $deadline = (Get-Date).AddSeconds(30)
         do {
             Start-Sleep -Milliseconds 250
             $app.Refresh()
             if ($app.HasExited) { throw "Desktop exited before showing a window: $($app.ExitCode)" }
-        } while ($app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
-        if ($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'dutop') { throw 'Desktop did not show its main window' }
+        } while (($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'dutop') -and (Get-Date) -lt $deadline)
+        if ($app.MainWindowHandle -eq 0 -or $app.MainWindowTitle -ne 'dutop') {
+            Get-Content $desktopError
+            throw "Desktop did not show its main window; observed title: '$($app.MainWindowTitle)'"
+        }
         if (!$app.CloseMainWindow()) { throw 'Could not request normal desktop shutdown' }
         if (!$app.WaitForExit(10000)) { throw 'Desktop did not stop after closing its window' }
         if ($app.ExitCode -ne 0) { throw 'Desktop shutdown failed' }

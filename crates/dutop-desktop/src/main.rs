@@ -26,10 +26,12 @@ fn main() {
         options,
         Box::new(move |cc| Ok(Box::new(Desktop::new(cc, argument.map(Into::into))))),
     ) {
+        eprintln!("Could not open dutop: {error}");
         rfd::MessageDialog::new()
             .set_title("dutop could not open")
             .set_description(error.to_string())
             .set_level(rfd::MessageLevel::Error)
             .show();
+        std::process::exit(1);
     }
 }
