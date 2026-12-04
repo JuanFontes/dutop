@@ -34,7 +34,7 @@ SmartScreen prompt. Download from this repository and compare the package hash
 with `SHA256SUMS`, for example:
 
 ```powershell
-Get-FileHash .\dutop-desktop-0.3.1-aarch64-pc-windows-msvc.msi -Algorithm SHA256
+Get-FileHash .\dutop-desktop-0.3.2-aarch64-pc-windows-msvc.msi -Algorithm SHA256
 ```
 
 ## Explore a folder
