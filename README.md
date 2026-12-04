@@ -300,8 +300,8 @@ matter. Windows is a separate desktop preview. Installation, desktop-shortcut
 launch and folder navigation have been checked in an ARM64 UTM VM. See the
 [Windows guide](documentation/windows.md) for compatibility and current limits.
 
-**CI follows the development stage:** draft PRs execute no jobs; ready PRs run
-lint only; main runs lint and native tests for all six target combinations.
+**CI follows the development stage:** draft and Dependabot PRs execute no CI jobs;
+other ready PRs run lint only; main runs lint and native tests for all six target combinations.
 Only releases generate packages and run installer/Homebrew checks.
 See the [CI and release guide](documentation/releasing.md#ci-by-stage).
 

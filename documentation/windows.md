@@ -105,7 +105,8 @@ not application runtime dependencies. Each packaging run uses a new temporary st
 Main-branch CI tests allocation, hard links, sparse files, junction exclusion,
 tree navigation, worker replacement, preference persistence and GUI layout on
 native Windows x64 and ARM64 runners. It runs Clippy but does not create installers
-or upload artifacts. Ready PRs run lint only; draft PRs execute no jobs.
+or upload artifacts. Draft and Dependabot PRs execute no CI jobs; other ready
+PRs run lint only.
 
 During a release, the [Windows workflow](../.github/workflows/windows.yml) builds
 the executable, creates MSI/ZIP packages and checks installation, the Desktop

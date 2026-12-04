@@ -230,11 +230,19 @@ Include wide and narrow output examples for visual changes. Use sample data so
 reviewers can reproduce the result. Update help or documentation when users need
 to learn new behavior, and keep unrelated refactors separate.
 
-Draft pull requests execute no jobs. Mark a PR ready for review to run formatting,
-Clippy and dependency-isolation lint. Pushes to `main` run lint and native tests.
+Draft and Dependabot pull requests execute no CI jobs. Other ready PRs run
+formatting, Clippy and dependency-isolation lint. Pushes to `main` run lint and native tests.
 Distribution builds, package checks and artifact uploads run only during releases.
 Returning a PR to draft cancels its older lint run; GitHub can retain a record
 with skipped jobs, but no draft runner executes.
+
+[Dependabot](.github/dependabot.yml) checks the Rust workspaces, GitHub Actions
+and Docker base image weekly on Mondays at 09:00 America/Sao_Paulo. Minor and
+patch Rust/Actions updates are grouped; major updates remain separate. Security
+alerts and automated security updates are enabled in the repository settings;
+security fixes do not wait for the weekly version-update schedule. Dependabot
+PRs require maintainer review and are not merged automatically. After merge,
+the usual main-branch checks run.
 
 Public application documentation belongs in `documentation/`. Do not commit
 private plans, discussion notes, internal decisions or local verification reports.

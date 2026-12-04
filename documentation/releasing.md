@@ -9,7 +9,8 @@ and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
 | Stage | Jobs | Distribution artifacts |
 | --- | --- | --- |
 | Draft pull request | None; jobs are skipped before allocating a runner | None |
-| Ready pull request | Formatting, Clippy and CLI dependency isolation | None |
+| Dependabot pull request | None; jobs are skipped before allocating a runner | None |
+| Other ready pull request | Formatting, Clippy and CLI dependency isolation | None |
 | Push to `main` | Lint, minimum Rust version and native tests | None |
 | Release | Native package builds, install checks and release assembly | Archives, Debian packages, MSI/ZIP and checksums |
 
@@ -17,6 +18,9 @@ and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
 `ready_for_review` and `converted_to_draft`. Returning a PR to draft cancels an
 older run for that PR. GitHub can retain a workflow record with skipped jobs;
 no draft job executes. Only pushes to `main` run the native test matrix.
+Dependabot PRs are identified by their author, so maintainer-triggered runs also
+skip their CI jobs. The Dependabot update service runs separately to check
+dependencies and open PRs; merging an update runs the usual main-branch checks.
 
 The reusable [Windows workflow](../.github/workflows/windows.yml) runs tests on
 main and packaging only when called by [release packages](../.github/workflows/packages.yml).

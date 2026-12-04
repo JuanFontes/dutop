@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   lint:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Use the PR author so maintainer-triggered runs still skip Dependabot PRs.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft == false &&
+       github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
