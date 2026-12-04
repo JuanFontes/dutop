@@ -30,18 +30,37 @@ pub struct RootStamp {
 impl RootStamp {
     pub fn read(path: &Path) -> io::Result<Self> {
         let path = fs::canonicalize(path)?;
-        let directory = Directory(Directory::open_root(&path)?);
-        let info = directory.info()?;
-        let metadata = directory.0.metadata()?;
-        if !info.folder {
+        #[cfg(unix)]
+        let (metadata, identity) = {
+            use std::os::unix::fs::MetadataExt;
+
+            // Reading a saved observation needs identity, not directory listing
+            // permission. Reject a symlink replacement after canonicalization.
+            let metadata = fs::symlink_metadata(&path)?;
+            let identity = FileIdentity {
+                device: metadata.dev(),
+                inode: metadata.ino(),
+            };
+            (metadata, identity)
+        };
+        #[cfg(windows)]
+        let (metadata, identity) = {
+            let directory = Directory(Directory::open_root(&path)?);
+            let info = directory.info()?;
+            (
+                directory.0.metadata()?,
+                FileIdentity {
+                    device: info.identity.0,
+                    inode: info.identity.1,
+                },
+            )
+        };
+        if !metadata.is_dir() {
             return Err(io::ErrorKind::NotADirectory.into());
         }
         Ok(Self {
             path,
-            identity: FileIdentity {
-                device: info.identity.0,
-                inode: info.identity.1,
-            },
+            identity,
             birth_ns: metadata
                 .created()
                 .ok()
@@ -372,6 +391,47 @@ fn scan_opened_observed(
     Ok(report)
 }
 
+pub(super) struct Info {
+    pub identity: (u64, observer::FileIndex),
+    pub size: u64,
+    pub links: u64,
+    pub folder: bool,
+    pub symlink: bool,
+    pub modified_ns: i128,
+    pub changed_ns: i128,
+}
+
+impl Info {
+    pub fn entry(
+        &self,
+        id: observer::NodeId,
+        parent: Option<observer::NodeId>,
+        name: OsString,
+    ) -> observer::ObservedEntry {
+        use crate::report::EntryKind;
+        observer::ObservedEntry {
+            id,
+            parent,
+            name,
+            kind: if self.folder {
+                EntryKind::Folder
+            } else if self.symlink {
+                EntryKind::Link
+            } else {
+                EntryKind::File
+            },
+            identity: observer::FileIdentity {
+                device: self.identity.0,
+                inode: self.identity.1,
+            },
+            allocated: self.size,
+            links: self.links,
+            modified_ns: self.modified_ns,
+            changed_ns: self.changed_ns,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,46 +473,5 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["inside"]
         );
-    }
-}
-
-pub(super) struct Info {
-    pub identity: (u64, observer::FileIndex),
-    pub size: u64,
-    pub links: u64,
-    pub folder: bool,
-    pub symlink: bool,
-    pub modified_ns: i128,
-    pub changed_ns: i128,
-}
-
-impl Info {
-    pub fn entry(
-        &self,
-        id: observer::NodeId,
-        parent: Option<observer::NodeId>,
-        name: OsString,
-    ) -> observer::ObservedEntry {
-        use crate::report::EntryKind;
-        observer::ObservedEntry {
-            id,
-            parent,
-            name,
-            kind: if self.folder {
-                EntryKind::Folder
-            } else if self.symlink {
-                EntryKind::Link
-            } else {
-                EntryKind::File
-            },
-            identity: observer::FileIdentity {
-                device: self.identity.0,
-                inode: self.identity.1,
-            },
-            allocated: self.size,
-            links: self.links,
-            modified_ns: self.modified_ns,
-            changed_ns: self.changed_ns,
-        }
     }
 }

@@ -42,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.85.0 --profile minimal
-      - run: cargo +1.85.0 test --locked
+      - run: cargo +1.85.0 test --locked -p dutop -p dutop-core
 
   tests:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -76,7 +76,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: rustup toolchain install 1.100.0 --profile minimal --target "$TARGET"
       - name: Test native target as the unprivileged runner
-        run: cargo test --locked --target "$TARGET"
+        run: cargo test --locked -p dutop -p dutop-core --target "$TARGET"
       - name: Check the isolated native bridge
         if: runner.os == 'macOS'
         run: |
