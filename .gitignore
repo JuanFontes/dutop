@@ -8,6 +8,15 @@ __pycache__/
 
 /crates/dutop-desktop/target/
 
+/website/node_modules/
+/website/dist/
+/website/.astro/
+/website/src/pages/documentation/cache.md
+/website/src/pages/documentation/windows.md
+/website/public/images/
+/website/public/social.png
+/website/public/favicon.svg
+
 # Local plans and internal review records are not public documentation.
 /docs/
 /design-qa.md
