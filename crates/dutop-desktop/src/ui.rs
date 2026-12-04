@@ -617,6 +617,9 @@ fn configure_context(ctx: &egui::Context) {
     }
     egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
     ctx.set_fonts(fonts);
+    // Our custom panel fills are dark regardless of the OS theme. Select the
+    // matching style before configuring it, including before the first OS event.
+    ctx.set_theme(egui::Theme::Dark);
     let mut style = (*ctx.style()).clone();
     style.visuals = egui::Visuals::dark();
     style.visuals.panel_fill = BG;
@@ -642,6 +645,30 @@ fn configure_context(ctx: &egui::Context) {
 #[allow(clippy::field_reassign_with_default, clippy::collapsible_if)]
 mod tests {
     use super::*;
+    #[test]
+    fn desktop_retains_readable_dark_style_when_system_theme_changes() {
+        let ctx = egui::Context::default();
+        configure_context(&ctx);
+        // Native integrations deliver the OS theme after app creation and on changes.
+        for system_theme in [egui::Theme::Light, egui::Theme::Dark, egui::Theme::Light] {
+            let _ = ctx.run(
+                egui::RawInput {
+                    system_theme: Some(system_theme),
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        assert_eq!(ui.visuals().text_color(), TEXT);
+                        assert_eq!(ui.visuals().panel_fill, BG);
+                        assert_eq!(ui.visuals().selection.bg_fill, SELECTED);
+                        assert!(ui.visuals().dark_mode);
+                        assert_eq!(ui.spacing().item_spacing, Vec2::new(10.0, 12.0));
+                    });
+                },
+            );
+        }
+    }
+
     #[test]
     fn deep_tree_keeps_file_details_inside_the_smallest_window() {
         let root = tempfile::tempdir().unwrap();
