@@ -27,8 +27,8 @@ main and packaging only when called by [release packages](../.github/workflows/p
 It has no independent dispatch trigger. Tests may compile local binaries, but
 main creates no distribution packages and uploads no artifacts.
 
-The [website workflow](../.github/workflows/pages.yml) is separate: on main or a
-published release it validates the static site and deploys GitHub Pages. Its
+The [website workflow](../.github/workflows/pages.yml) is separate: on every push
+to main or a published release it validates the static site and deploys GitHub Pages. Its
 temporary Pages artifact contains only website files, never native application
 packages. It reads the latest published stable version for download links.
 Ready human-authored PRs check website formatting without building or deploying it.
