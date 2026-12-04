@@ -22,6 +22,19 @@ fn native_history_replays_changes_after_observer_was_stopped() {
     let mut first = start(&root, None);
     let baseline = first.checkpoint(&cancel, Duration::from_secs(3)).unwrap();
     assert!(!baseline.lost);
+    let identity = &baseline.cursor.volume_identity;
+    assert_eq!(
+        identity.len(),
+        36,
+        "cursor UUID format must stay compatible"
+    );
+    for (index, byte) in identity.iter().enumerate() {
+        if [8, 13, 18, 23].contains(&index) {
+            assert_eq!(*byte, b'-');
+        } else {
+            assert!(byte.is_ascii_digit() || (b'A'..=b'F').contains(byte));
+        }
+    }
     first.stop();
     first.stop();
     fs::write(root.join("added"), b"after stop").unwrap();
