@@ -92,7 +92,9 @@ jobs:
       - run: python3 tests/terminal.py "target/$TARGET/debug/dutop"
       - name: Test packaging helpers
         if: matrix.target == 'x86_64-unknown-linux-musl'
-        run: python3 -m unittest discover -s tests/packaging -v
+        run: |
+          cargo fetch --locked
+          python3 -m unittest discover -s tests/packaging -v
 
   windows:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
