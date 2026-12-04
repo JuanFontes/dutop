@@ -230,10 +230,11 @@ Include wide and narrow output examples for visual changes. Use sample data so
 reviewers can reproduce the result. Update help or documentation when users need
 to learn new behavior, and keep unrelated refactors separate.
 
-Draft and Dependabot pull requests execute no CI jobs. Other ready PRs run
-formatting, Clippy and dependency-isolation lint. Pushes to `main` run lint and native tests.
+Draft pull requests execute no CI jobs. Ready Dependabot PRs run lint, minimum
+Rust version checks and native tests. Other ready PRs run formatting, Clippy and
+dependency-isolation lint. Pushes to `main` run lint and native tests.
 Distribution builds, package checks and artifact uploads run only during releases.
-Returning a PR to draft cancels its older lint run; GitHub can retain a record
+Returning a PR to draft cancels its older CI run; GitHub can retain a record
 with skipped jobs, but no draft runner executes.
 
 [Dependabot](.github/dependabot.yml) checks the Rust workspaces, website npm packages,
@@ -248,9 +249,12 @@ Public application documentation belongs in `documentation/`. Do not commit
 private plans, discussion notes, internal decisions or local verification reports.
 
 The public website lives in `website/`; see its [maintenance guide](website/README.md).
-Ready human-authored PRs also check website formatting. A separate main-only
-Pages workflow validates and deploys the static site; its temporary upload is not
-a native application release. Cache and Windows web pages come from the public
+Website jobs run only when website sources, their public guide/image inputs,
+the root Cargo version or the Pages workflow change. Ready PRs check website
+formatting; Dependabot PRs also build and validate the generated pages. Only main
+and release events deploy the site; PRs never upload Pages artifacts or deploy.
+The temporary Pages upload is not a native application release.
+Cache and Windows web pages come from the public
 Markdown guides, so edit those original files instead of generated pages.
 
 Keep automatic checks enabled for commits pushed to `main`. Do not put skip-CI
