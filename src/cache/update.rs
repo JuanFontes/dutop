@@ -255,12 +255,12 @@ impl GenerationWriter {
                     }
                 }
                 self.writer.observe(&event);
-                if let ScanEvent::Entry(e) = &event {
-                    if e.kind != crate::report::EntryKind::Folder {
-                        let result=self.writer.connection.execute("UPDATE entries SET allocated=?1,links=?2,modified=?3,changed=?4 WHERE kind!=0 AND device=?5 AND inode=?6",params![number(e.allocated).unwrap_or(i64::MAX),e.links.to_be_bytes().as_slice(),e.modified_ns.to_string(),e.changed_ns.to_string(),e.identity.device.to_be_bytes().as_slice(),e.identity.inode.to_be_bytes().as_slice()]);
-                        if let Err(error) = result {
-                            self.writer.failure = Some(error.into());
-                        }
+                if let ScanEvent::Entry(e) = &event
+                    && e.kind != crate::report::EntryKind::Folder
+                {
+                    let result=self.writer.connection.execute("UPDATE entries SET allocated=?1,links=?2,modified=?3,changed=?4 WHERE kind!=0 AND device=?5 AND inode=?6",params![number(e.allocated).unwrap_or(i64::MAX),e.links.to_be_bytes().as_slice(),e.modified_ns.to_string(),e.changed_ns.to_string(),e.identity.device.to_be_bytes().as_slice(),e.identity.inode.to_be_bytes().as_slice()]);
+                    if let Err(error) = result {
+                        self.writer.failure = Some(error.into());
                     }
                 }
             }

@@ -152,3 +152,33 @@ fn query_honors_cancellation_and_reports_corrupt_snapshots() {
             .is_err()
     );
 }
+
+#[test]
+fn cached_lookup_rejects_negative_sqlite_metadata() {
+    for column in ["allocated", "total", "last_id", "scan_order"] {
+        let data = tempfile::tempdir().unwrap();
+        let state = tempfile::tempdir().unwrap();
+        support::file(data.path(), "file", 8192);
+        let mut cache = cache_at(state.path());
+        save(&mut cache, data.path());
+        let stamp = RootStamp::read(data.path()).unwrap();
+        let saved = cache.lookup(&stamp, &AtomicBool::new(false)).unwrap();
+        let database = state.path().join("cache").join(saved.generation);
+        let connection = rusqlite::Connection::open(database).unwrap();
+        connection
+            .execute(&format!("UPDATE entries SET {column}=-1 WHERE id=0"), [])
+            .unwrap();
+        drop(connection);
+
+        let result = cache.lookup(&stamp, &AtomicBool::new(false));
+        assert!(
+            matches!(
+                result,
+                Err(dutop::cache::CacheError::Sql(
+                    rusqlite::Error::IntegralValueOutOfRange(_, -1)
+                ))
+            ),
+            "negative {column} must not become an unsigned value: {result:?}"
+        );
+    }
+}

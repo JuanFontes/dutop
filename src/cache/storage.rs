@@ -328,10 +328,10 @@ impl GenerationWriter {
 }
 impl ScanObserver for GenerationWriter {
     fn observe(&mut self, event: &ScanEvent) {
-        if self.failure.is_none() {
-            if let Err(e) = self.record(event) {
-                self.failure = Some(e);
-            }
+        if self.failure.is_none()
+            && let Err(e) = self.record(event)
+        {
+            self.failure = Some(e);
         }
     }
 }

@@ -171,12 +171,12 @@ fn storage_preserves_raw_names_and_unsigned_file_identities() {
     impl ScanObserver for Raw<'_> {
         fn observe(&mut self, event: &ScanEvent) {
             let mut event = event.clone();
-            if let ScanEvent::Entry(entry) = &mut event {
-                if entry.parent.is_some() {
-                    entry.name = OsString::from_vec(b"raw-\xff".to_vec());
-                    entry.identity.device = u64::MAX;
-                    entry.identity.inode = u64::MAX;
-                }
+            if let ScanEvent::Entry(entry) = &mut event
+                && entry.parent.is_some()
+            {
+                entry.name = OsString::from_vec(b"raw-\xff".to_vec());
+                entry.identity.device = u64::MAX;
+                entry.identity.inode = u64::MAX;
             }
             self.0.observe(&event);
         }
@@ -214,4 +214,43 @@ fn corrupt_managed_snapshots_are_counted_and_clearable() {
     cache.clear().unwrap();
     assert!(!cfg.directory.join(id).exists());
     assert!(cfg.directory.join("snapshot-unrelated.db").exists());
+}
+
+#[test]
+fn out_of_range_allocation_preserves_previous_generation() {
+    use dutop::scan::observer::{ScanEvent, ScanObserver};
+
+    struct Oversized<'a>(&'a mut dutop::cache::GenerationWriter);
+    impl ScanObserver for Oversized<'_> {
+        fn observe(&mut self, event: &ScanEvent) {
+            let mut event = event.clone();
+            if let ScanEvent::Entry(entry) = &mut event
+                && entry.parent.is_some()
+            {
+                entry.allocated = i64::MAX as u64 + 1;
+            }
+            self.0.observe(&event);
+        }
+    }
+
+    let root = tempfile::tempdir().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    support::file(root.path(), "file", 8192);
+    let stamp = RootStamp::read(root.path()).unwrap();
+    let cancel = AtomicBool::new(false);
+    let mut cache = Cache::open(config(state.path())).unwrap();
+    let mut writer = cache.begin(&stamp, SystemTime::now()).unwrap();
+    let report = scan_observed(root.path(), &cancel, &mut writer).unwrap();
+    let original = cache.publish(writer, &report, SystemTime::now()).unwrap();
+
+    let mut writer = cache.begin(&stamp, SystemTime::now()).unwrap();
+    scan_observed(root.path(), &cancel, &mut Oversized(&mut writer)).unwrap();
+    assert!(matches!(
+        cache.publish(writer, &report, SystemTime::now()),
+        Err(dutop::cache::CacheError::Invalid(_))
+    ));
+    assert_eq!(cache.info().unwrap().snapshots, 1);
+    let saved = cache.lookup(&stamp, &cancel).unwrap();
+    assert_eq!(saved.generation, original);
+    assert_eq!(saved.report.total, report.total);
 }
