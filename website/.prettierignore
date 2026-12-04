@@ -1,0 +1,5 @@
+# Generated from the canonical public guides during prebuild/predev.
+src/pages/documentation/cache.md
+src/pages/documentation/windows.md
+dist/
+.astro/
