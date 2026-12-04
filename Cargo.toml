@@ -17,7 +17,7 @@ resolver = "2"
 dutop-core = { path = "crates/dutop-core" }
 clap = "4.6.7"
 rustix = { version = "1.1.5", features = ["termios", "fs", "process"] }
-signal-hook = { version = "0.3.18", default-features = false }
+signal-hook = { version = "0.4.6", default-features = false }
 unicode-width = "0.2.2"
 unicode-segmentation = "1.13.3"
 unicode-general-category = "1.1.0"
