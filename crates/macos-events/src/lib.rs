@@ -3,7 +3,8 @@
 mod worker;
 pub use worker::{Client, WORKER_ARG, worker_main};
 
-use fsevent_sys::{self as fs, core_foundation as cf};
+use objc2_core_foundation::{self as cf, CFArray, CFRetained, CFRunLoop, CFString, CFUUID};
+use objc2_core_services as fs;
 use std::{
     ffi::{CStr, CString, OsString, c_void},
     fs as stdfs, io,
@@ -19,20 +20,6 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-
-#[link(name = "CoreServices", kind = "framework")]
-unsafe extern "C" {
-    fn FSEventsCopyUUIDForDevice(device: libc::dev_t) -> cf::CFRef;
-}
-#[link(name = "CoreFoundation", kind = "framework")]
-unsafe extern "C" {
-    fn CFUUIDCreateString(allocator: cf::CFAllocatorRef, uuid: cf::CFRef) -> cf::CFStringRef;
-    fn CFRunLoopRunInMode(
-        mode: cf::CFStringRef,
-        seconds: f64,
-        return_after_source: cf::Boolean,
-    ) -> i32;
-}
 
 const MAX_EVENTS: usize = 65536;
 const MAX_PATH_BYTES: usize = 8 * 1024 * 1024;
@@ -60,49 +47,14 @@ pub struct Batch {
     pub mount_changed: bool,
 }
 
-struct OwnedCf(cf::CFRef);
-impl OwnedCf {
-    fn checked(raw: cf::CFRef) -> io::Result<Self> {
-        if raw.is_null() {
-            Err(io::Error::other(
-                "native allocation or event-store access failed",
-            ))
-        } else {
-            Ok(Self(raw))
-        }
-    }
-}
-impl Drop for OwnedCf {
-    fn drop(&mut self) {
-        // SAFETY: every OwnedCf owns one non-null Create/Copy reference.
-        unsafe {
-            cf::CFRelease(self.0);
-        }
-    }
-}
-
 fn volume_identity(device: libc::dev_t) -> io::Result<Vec<u8>> {
-    // SAFETY: no borrowed pointers; both Copy/Create results are owned and released.
-    let uuid = OwnedCf::checked(unsafe { FSEventsCopyUUIDForDevice(device) })?;
-    // SAFETY: uuid is a live UUID reference returned by FSEvents.
-    let text = OwnedCf::checked(unsafe { CFUUIDCreateString(cf::NULL, uuid.0) })?;
-    let mut bytes = [0_i8; 64];
-    // SAFETY: valid CFString and writable buffer of the declared size.
-    let ok = unsafe {
-        cf::CFStringGetCString(
-            text.0,
-            bytes.as_mut_ptr(),
-            bytes.len() as _,
-            cf::kCFStringEncodingUTF8,
-        )
-    };
-    if !ok {
-        return Err(io::Error::other("invalid event-store UUID"));
-    }
-    // SAFETY: successful CFStringGetCString guarantees NUL termination.
-    Ok(unsafe { CStr::from_ptr(bytes.as_ptr()) }
-        .to_bytes()
-        .to_vec())
+    // SAFETY: a scalar native device ID; the Copy result is owned by CFRetained.
+    let uuid = unsafe { fs::FSEventsCopyUUIDForDevice(device) }
+        .ok_or_else(|| io::Error::other("event-store volume identity unavailable"))?;
+    let text = CFUUID::new_string(None, Some(&uuid))
+        .ok_or_else(|| io::Error::other("invalid event-store UUID"))?;
+    // Preserve the existing uppercase, hyphenated UTF-8 cursor representation.
+    Ok(text.to_string().into_bytes())
 }
 
 fn relative_to_volume(root: &Path) -> io::Result<(libc::dev_t, PathBuf)> {
@@ -237,13 +189,13 @@ impl State {
     }
 }
 
-extern "C" fn callback(
-    _: fs::FSEventStreamRef,
+unsafe extern "C-unwind" fn callback(
+    _: fs::ConstFSEventStreamRef,
     info: *mut c_void,
     count: usize,
-    paths: *mut c_void,
-    flags: *const u32,
-    ids: *const u64,
+    paths: ptr::NonNull<c_void>,
+    flags: ptr::NonNull<fs::FSEventStreamEventFlags>,
+    ids: ptr::NonNull<fs::FSEventStreamEventId>,
 ) {
     if info.is_null() {
         return;
@@ -252,17 +204,13 @@ extern "C" fn callback(
     // callbacks only execute on its thread's run loop, never concurrently.
     let state = unsafe { &mut *info.cast::<State>() };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if paths.is_null() || flags.is_null() || ids.is_null() {
-            state.lost = true;
-            return;
-        }
         for index in 0..count {
             // SAFETY: FSEvents supplies count valid entries for these three arrays.
             let (path, flag, id) = unsafe {
                 (
-                    *paths.cast::<*const libc::c_char>().add(index),
-                    *flags.add(index),
-                    *ids.add(index),
+                    *paths.as_ptr().cast::<*const libc::c_char>().add(index),
+                    *flags.as_ptr().add(index),
+                    *ids.as_ptr().add(index),
                 )
             };
             if path.is_null() {
@@ -280,11 +228,12 @@ extern "C" fn callback(
 
 struct Stream {
     native: Option<fs::FSEventStreamRef>,
-    runloop: cf::CFRunLoopRef,
+    runloop: CFRetained<CFRunLoop>,
+    runloop_mode: &'static CFString,
     state: CallbackState<State>,
     device: libc::dev_t,
     identity: Vec<u8>,
-    _paths: OwnedCf,
+    _paths: CFRetained<CFArray<CFString>>,
     _thread: PhantomData<Rc<()>>,
 }
 impl Stream {
@@ -319,36 +268,29 @@ impl Stream {
             outside_hardlink: false,
             mount_changed: false,
         });
-        let context = fs::FSEventStreamContext {
+        let mut context = fs::FSEventStreamContext {
             version: 0,
             info: state.as_ptr().cast(),
             retain: None,
             release: None,
-            copy_description: None,
+            copyDescription: None,
         };
         // FSEvents.h requires the empty string (not ".") for a device root.
-        let dot = CString::new("").unwrap();
-        // SAFETY: static valid UTF-8 string and default allocator.
-        let path = OwnedCf::checked(unsafe {
-            cf::CFStringCreateWithCString(cf::NULL, dot.as_ptr(), cf::kCFStringEncodingUTF8)
-        })?;
-        // SAFETY: CF's standard retaining callbacks are used for array elements.
-        let paths = OwnedCf::checked(unsafe {
-            cf::CFArrayCreateMutable(cf::NULL, 1, &cf::kCFTypeArrayCallBacks)
-        })?;
-        // SAFETY: both references are live; array retains the string.
-        unsafe {
-            cf::CFArrayAppendValue(paths.0, path.0);
-        }
+        let paths = CFArray::from_retained_objects(&[CFString::from_str("")]);
+        let runloop = CFRunLoop::current()
+            .ok_or_else(|| io::Error::other("current native run loop unavailable"))?;
+        // SAFETY: CoreFoundation exports an immutable, process-lifetime mode.
+        let runloop_mode = unsafe { cf::kCFRunLoopDefaultMode }
+            .ok_or_else(|| io::Error::other("default native run-loop mode unavailable"))?;
         // SAFETY: context.info stays alive in Stream; paths stay owned. No CFTypes
         // means callback paths use the documented char** representation.
         let native = unsafe {
             fs::FSEventStreamCreateRelativeToDevice(
-                cf::NULL,
-                callback,
-                &context,
+                None,
+                Some(callback),
+                &mut context,
                 device,
-                paths.0,
+                paths.as_opaque(),
                 since,
                 0.01,
                 fs::kFSEventStreamCreateFlagFileEvents
@@ -360,23 +302,25 @@ impl Stream {
         if native.is_null() {
             return Err(io::Error::other("could not create native event stream"));
         }
-        // SAFETY: current thread's run loop remains valid for this !Send stream.
-        let runloop = unsafe { cf::CFRunLoopGetCurrent() };
         let mut stream = Self {
             native: Some(native),
             runloop,
+            runloop_mode,
             state,
             device,
             identity,
             _paths: paths,
             _thread: PhantomData,
         };
-        // SAFETY: newly created native stream, current live run loop and mode.
+        // Keep callbacks confined to the owning thread. Dispatch queues require
+        // a separate concurrency migration; this legacy API is still supported.
+        #[allow(deprecated)]
+        // SAFETY: newly created native stream, current retained run loop and mode.
         unsafe {
-            fs::FSEventStreamScheduleWithRunLoop(native, runloop, cf::kCFRunLoopDefaultMode);
+            fs::FSEventStreamScheduleWithRunLoop(native, &stream.runloop, stream.runloop_mode);
         }
         // SAFETY: scheduled stream, start return is explicitly checked.
-        if unsafe { fs::FSEventStreamStart(native) } == 0 {
+        if !unsafe { fs::FSEventStreamStart(native) } {
             stream.stop();
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -398,8 +342,8 @@ impl Stream {
             if cancelled.load(Ordering::Relaxed) {
                 return Err(io::ErrorKind::Interrupted.into());
             }
-            // SAFETY: only runs callbacks for a short slice on their owning thread.
-            let loop_result = unsafe { CFRunLoopRunInMode(cf::kCFRunLoopDefaultMode, 0.01, 1) };
+            // Only runs callbacks for a short slice on their owning thread.
+            let loop_result = CFRunLoop::run_in_mode(Some(self.runloop_mode), 0.01, true);
             // SAFETY: the stream remains live throughout this method.
             let latest = unsafe { fs::FSEventStreamGetLatestEventId(native) };
             if self.state.get().history_done {
@@ -419,7 +363,7 @@ impl Stream {
                         self.state.get().history_done,
                         self.state.get().latest,
                         latest,
-                        loop_result,
+                        loop_result.0,
                         self.device
                     ),
                 ));
@@ -450,11 +394,9 @@ impl Stream {
             // method runs. State remains alive until after release completes.
             unsafe {
                 fs::FSEventStreamStop(native);
-                fs::FSEventStreamUnscheduleFromRunLoop(
-                    native,
-                    self.runloop,
-                    cf::kCFRunLoopDefaultMode,
-                );
+                // Match the thread-confined scheduling above before release.
+                #[allow(deprecated)]
+                fs::FSEventStreamUnscheduleFromRunLoop(native, &self.runloop, self.runloop_mode);
                 fs::FSEventStreamInvalidate(native);
                 fs::FSEventStreamRelease(native);
             }
@@ -481,6 +423,83 @@ mod tests {
             outside_hardlink: false,
             mount_changed: false,
         }
+    }
+
+    fn deliver(s: &mut State, path: Option<&CStr>, flags: u32, id: u64) {
+        let mut paths = [path.map_or(ptr::null(), CStr::as_ptr)];
+        let mut flags = [flags];
+        let mut ids = [id];
+        // SAFETY: State and all three one-element arrays stay live during the
+        // callback. A present path is NUL-terminated; null exercises rejection.
+        unsafe {
+            callback(
+                ptr::null(),
+                ptr::from_mut(s).cast(),
+                1,
+                ptr::NonNull::new(paths.as_mut_ptr()).unwrap().cast(),
+                ptr::NonNull::new(flags.as_mut_ptr()).unwrap(),
+                ptr::NonNull::new(ids.as_mut_ptr()).unwrap(),
+            );
+        }
+    }
+
+    #[test]
+    fn native_callback_preserves_path_bytes_and_history_control() {
+        let mut s = state();
+        let path = CString::new(b"parent/root/non-utf8-\xff".as_slice()).unwrap();
+        deliver(
+            &mut s,
+            Some(&path),
+            fs::kFSEventStreamEventFlagItemCreated,
+            2,
+        );
+        deliver(&mut s, Some(c""), fs::kFSEventStreamEventFlagHistoryDone, 3);
+        assert!(s.history_done);
+        assert!(!s.lost);
+        assert_eq!(s.latest, 3);
+        assert_eq!(s.events.len(), 1);
+        assert_eq!(
+            s.events[0].relative.as_os_str().as_bytes(),
+            b"non-utf8-\xff"
+        );
+    }
+
+    #[test]
+    fn native_callback_rejects_dropped_unknown_and_null_path_events() {
+        for flags in [
+            fs::kFSEventStreamEventFlagUserDropped,
+            fs::kFSEventStreamEventFlagKernelDropped,
+            fs::kFSEventStreamEventFlagEventIdsWrapped,
+            0x8000_0000,
+        ] {
+            let mut s = state();
+            deliver(&mut s, Some(c"parent/root"), flags, 2);
+            assert!(s.lost, "flags={flags:#x}");
+        }
+        let mut s = state();
+        deliver(&mut s, None, fs::kFSEventStreamEventFlagItemCreated, 2);
+        assert!(s.lost);
+        assert!(s.events.is_empty());
+    }
+
+    #[test]
+    fn native_callback_marks_mount_changes_and_outside_hardlinks() {
+        let mut s = state();
+        deliver(
+            &mut s,
+            Some(c"elsewhere"),
+            fs::kFSEventStreamEventFlagUnmount,
+            2,
+        );
+        assert!(s.mount_changed);
+        deliver(
+            &mut s,
+            Some(c"elsewhere/file"),
+            fs::kFSEventStreamEventFlagItemIsHardlink,
+            3,
+        );
+        assert!(s.outside_hardlink);
+        assert!(s.events.is_empty());
     }
     #[test]
     fn historical_ancestor_creation_is_not_a_move_of_an_existing_root() {

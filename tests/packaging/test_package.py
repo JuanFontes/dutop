@@ -122,6 +122,7 @@ class PackageTests(unittest.TestCase):
             text = (output / 'musl-COPYRIGHT').read_text()
             self.assertIn('Rich Felker', text)
             self.assertIn('THE SOFTWARE IS PROVIDED', text)
+            self.assertFalse(list(output.glob('objc2-*')))
 
     def test_release_names_are_safe_for_github_uploads(self):
         names = package.artifact_names('0.1.0-beta.1')
@@ -138,6 +139,11 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(list(output.glob('rusqlite-*/LICENSE')))
             self.assertTrue(list(output.glob('libsqlite3-sys-*/LICENSE')))
             self.assertIn('SQLite-NOTICE.txt', (output / 'INDEX.txt').read_text())
+            for name in ('objc2-core-foundation', 'objc2-core-services'):
+                notices = list(output.glob(f'{name}-*/LICENSE.md'))
+                self.assertEqual(len(notices), 1, name)
+                self.assertIn('trio-licensed', notices[0].read_text())
+                self.assertIn(name, (output / 'INDEX.txt').read_text())
 
 
 if __name__ == '__main__':

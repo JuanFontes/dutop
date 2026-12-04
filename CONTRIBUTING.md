@@ -131,6 +131,26 @@ cargo clippy --locked --lib --bin dutop -- -D warnings
 Run `cargo fmt` to apply formatting. If you change dependencies, review the
 `Cargo.toml` and `Cargo.lock` diffs together and explain why the dependency is needed.
 
+### macOS event adapter contributions
+
+Keep FSEvents integration in `crates/macos-events`. It uses
+`objc2-core-services` and typed `objc2-core-foundation` owners with default
+features disabled. These dependencies must stay macOS-only and compatible with
+Rust 1.85; Linux and Windows must not acquire Apple framework dependencies.
+The framework crates omit license files from their registry packages. Keep the
+exact upstream revision and SHA-256-verified notice in
+`packaging/macos/upstream-licenses`; the release packager checks both before use.
+
+The worker owns its stream and callback state on one thread. Stop, unschedule,
+invalidate and release the stream before freeing that state. The two legacy
+run-loop scheduling calls have narrowly scoped deprecation exceptions because
+switching to dispatch queues changes the callback concurrency contract. Do not
+replace them without revisiting ownership, synchronization and cancellation.
+
+Preserve the saved cursor's UUID text and event ID, the child protocol, and the
+conservative fallback for lost events. Run the focused adapter and history tests
+above; native FSEvents tests need access to the local macOS event service.
+
 ### Windows desktop contributions
 
 Use `cargo run --locked --manifest-path crates/dutop-desktop/Cargo.toml` on Windows. A plain `cargo build`
