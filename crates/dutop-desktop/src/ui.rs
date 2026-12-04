@@ -8,13 +8,15 @@ use std::{
     time::Duration,
 };
 
-const BG: Color32 = Color32::from_rgb(18, 23, 30);
-const SIDE: Color32 = Color32::from_rgb(14, 19, 25);
-const TEXT: Color32 = Color32::from_rgb(231, 235, 240);
-const MUTED: Color32 = Color32::from_rgb(151, 165, 179);
-const LINE: Color32 = Color32::from_rgb(51, 62, 74);
-const AMBER: Color32 = Color32::from_rgb(219, 157, 91);
-const SELECTED: Color32 = Color32::from_rgb(38, 59, 79);
+const BG: Color32 = Color32::from_rgb(248, 250, 252);
+const SURFACE: Color32 = Color32::WHITE;
+const SIDE: Color32 = Color32::from_rgb(239, 243, 247);
+const TEXT: Color32 = Color32::from_rgb(32, 43, 58);
+const MUTED: Color32 = Color32::from_rgb(91, 107, 125);
+const LINE: Color32 = Color32::from_rgb(219, 226, 234);
+const AMBER: Color32 = Color32::from_rgb(164, 91, 17);
+const ACCENT: Color32 = Color32::from_rgb(41, 100, 174);
+const SELECTED: Color32 = Color32::from_rgb(226, 237, 251);
 
 pub struct Desktop {
     controller: Controller,
@@ -68,13 +70,13 @@ impl Desktop {
 
     fn sidebar(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("saved-folders")
-            .exact_width(224.0)
-            .frame(egui::Frame::new().fill(SIDE).inner_margin(20))
+            .exact_width(204.0)
+            .frame(egui::Frame::new().fill(SIDE).inner_margin(16))
             .show(ctx, |ui| {
-                ui.add_space(16.0);
+                ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(icons::FOLDER).size(29.0).color(AMBER));
-                    ui.label(RichText::new("dutop").size(28.0).strong());
+                    ui.label(RichText::new(icons::FOLDER).size(25.0).color(AMBER));
+                    ui.label(RichText::new("dutop").size(24.0).strong());
                 });
                 ui.add_space(25.0);
                 ui.label(
@@ -91,10 +93,12 @@ impl Desktop {
                     let title = format!("{}  {}", icons::FOLDER, basename(root));
                     let response = ui.add_enabled(
                         !self.controller.busy(),
-                        egui::Button::new(RichText::new(title).size(17.0))
+                        egui::Button::new(RichText::new(title).size(14.0))
+                            .frame(selected)
+                            .fill(if selected { SELECTED } else { SIDE })
                             .selected(selected)
                             .truncate()
-                            .min_size(Vec2::new(ui.available_width(), 40.0)),
+                            .min_size(Vec2::new(ui.available_width(), 36.0)),
                     );
                     if response.clicked() {
                         choose = Some(root.clone());
@@ -119,7 +123,8 @@ impl Desktop {
                     if ui
                         .add_enabled(
                             !self.controller.busy(),
-                            egui::Button::new(format!("{}  Add folder", icons::PLUS)),
+                            egui::Button::new(format!("{}  Add folder", icons::PLUS))
+                                .min_size(Vec2::new(ui.available_width(), 34.0)),
                         )
                         .clicked()
                     {
@@ -145,15 +150,16 @@ impl Desktop {
                 .map(|s| display_path(&s.root))
                 .unwrap_or_else(|| "Choose a root folder".into());
             ui.add_sized(
-                Vec2::new((ui.available_width() - 330.0).max(80.0), 36.0),
-                egui::Label::new(path.clone()).truncate(),
+                Vec2::new((ui.available_width() - 248.0).max(70.0), 32.0),
+                egui::Label::new(RichText::new(path.clone()).color(MUTED)).truncate(),
             )
             .on_hover_text(path);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .add_enabled(
                         !self.controller.busy(),
-                        egui::Button::new(RichText::new("Choose folder").color(BG)).fill(AMBER),
+                        egui::Button::new(RichText::new("Choose folder").color(SURFACE))
+                            .fill(ACCENT),
                     )
                     .clicked()
                 {
@@ -176,7 +182,7 @@ impl Desktop {
                 }
             });
         });
-        ui.add_space(12.0);
+        ui.add_space(10.0);
         ui.separator();
     }
 }
@@ -207,24 +213,39 @@ impl Desktop {
         }
         self.sidebar(ctx);
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(BG).inner_margin(26))
+            .frame(egui::Frame::new().fill(BG).inner_margin(22))
             .show(ctx, |ui| {
                 self.toolbar(ui);
                 if let Some(error) = &self.controller.error {
                     ui.label(RichText::new(error).color(Color32::from_rgb(242, 145, 127)));
                 }
                 if let Some(tree) = &self.controller.snapshot {
-                    ui.add_space(12.0);
+                    ui.add_space(18.0);
                     ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.label(RichText::new(basename(&tree.root)).size(34.0).strong());
-                            ui.label(RichText::new("Folder workspace").color(MUTED));
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                            ui.vertical(|ui| {
+                        let total_width = 180.0;
+                        let title_width = (ui.available_width() - total_width - 12.0).max(100.0);
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(title_width, 66.0),
+                            egui::Layout::top_down(egui::Align::Min),
+                            |ui| {
+                                ui.set_min_width(title_width);
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(basename(&tree.root)).size(28.0).strong(),
+                                    )
+                                    .truncate(),
+                                );
+                                ui.label(RichText::new("Folder overview").color(MUTED));
+                            },
+                        );
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(total_width, 66.0),
+                            egui::Layout::top_down(egui::Align::Max),
+                            |ui| {
+                                ui.set_min_width(total_width);
                                 ui.label(
                                     RichText::new(human(tree.nodes[0].allocated))
-                                        .size(34.0)
+                                        .size(28.0)
                                         .strong(),
                                 );
                                 ui.label(
@@ -235,14 +256,14 @@ impl Desktop {
                                     })
                                     .color(MUTED),
                                 );
-                            });
-                        });
+                            },
+                        );
                     });
                     ui.add_space(10.0);
                     ui.separator();
                     let mut changed = false;
                     ui.horizontal(|ui| {
-                        ui.label("Top");
+                        ui.label(RichText::new("Show top").color(MUTED));
                         changed = ui
                             .add(
                                 egui::DragValue::new(&mut self.settings.top)
@@ -258,21 +279,21 @@ impl Desktop {
                             ui.label(RichText::new(&self.controller.status).color(MUTED));
                         }
                     });
-                    ui.add_space(18.0);
+                    ui.add_space(14.0);
                     let footer_height = 42.0;
                     let height = (ui.available_height() - footer_height).max(180.0);
                     let width = ui.available_width();
                     ui.allocate_ui(Vec2::new(width, height), |ui| {
                         ui.horizontal_top(|ui| {
                             ui.allocate_ui_with_layout(
-                                Vec2::new(width * 0.57, height),
+                                Vec2::new(width * 0.60 - 6.0, height),
                                 egui::Layout::top_down(egui::Align::Min),
                                 |ui| {
                                     ui.heading("Folders by size");
-                                    ui.add_space(12.0);
+                                    ui.add_space(8.0);
                                     egui::ScrollArea::both()
                                         .id_salt("folder-tree")
-                                        .max_width(width * 0.57)
+                                        .max_width(width * 0.60 - 6.0)
                                         .auto_shrink([false, false])
                                         .max_height(height - 52.0)
                                         .show(ui, |ui| {
@@ -288,7 +309,7 @@ impl Desktop {
                             );
                             ui.separator();
                             ui.allocate_ui_with_layout(
-                                Vec2::new((width * 0.43 - 24.0).max(200.0), height),
+                                Vec2::new((width * 0.40 - 20.0).max(200.0), height),
                                 egui::Layout::top_down(egui::Align::Min),
                                 |ui| {
                                     ui.heading("Largest files");
@@ -304,13 +325,14 @@ impl Desktop {
                                     );
                                     egui::ScrollArea::vertical()
                                         .id_salt("details")
-                                        .max_height(height - 52.0)
+                                        .max_height(height - 68.0)
                                         .show(ui, |ui| {
                                             details(
                                                 ui,
                                                 tree,
                                                 self.controller.selected,
                                                 self.settings.top,
+                                                (height * 0.5).max(100.0),
                                             );
                                         });
                                 },
@@ -359,6 +381,25 @@ impl Desktop {
     }
 }
 
+fn table_cell(
+    ui: &mut egui::Ui,
+    width: f32,
+    text: RichText,
+    align: egui::Align,
+    sense: egui::Sense,
+) -> egui::Response {
+    let layout = if align == egui::Align::Max {
+        egui::Layout::right_to_left(egui::Align::Center)
+    } else {
+        egui::Layout::left_to_right(egui::Align::Center)
+    };
+    ui.allocate_ui_with_layout(Vec2::new(width.max(1.0), 28.0), layout, |ui| {
+        ui.set_min_width(width.max(1.0));
+        ui.add(egui::Label::new(text).truncate().sense(sense))
+    })
+    .inner
+}
+
 fn folder_tree(
     ui: &mut egui::Ui,
     tree: &Snapshot,
@@ -366,11 +407,54 @@ fn folder_tree(
     expanded: &mut HashSet<usize>,
     top: usize,
 ) {
+    ui.spacing_mut().item_spacing.y = 2.0;
+    let row_width = ui.available_width();
+    let bar_width = if ui.available_width() >= 520.0 {
+        88.0
+    } else {
+        0.0
+    };
+    let metrics_width = 80.0
+        + 52.0
+        + 16.0
+        + if bar_width > 0.0 {
+            bar_width + 8.0
+        } else {
+            0.0
+        };
     ui.horizontal(|ui| {
-        ui.label(RichText::new("NAME").size(12.0).color(MUTED));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new("ALLOCATED / SHARE").size(12.0).color(MUTED));
-        });
+        ui.add_space(6.0);
+        let name_width = (ui.available_width() - metrics_width - 14.0).max(65.0);
+        table_cell(
+            ui,
+            name_width,
+            RichText::new("NAME").size(11.0).color(MUTED),
+            egui::Align::Min,
+            egui::Sense::hover(),
+        );
+        table_cell(
+            ui,
+            80.0,
+            RichText::new("ALLOCATED").size(11.0).color(MUTED),
+            egui::Align::Max,
+            egui::Sense::hover(),
+        );
+        table_cell(
+            ui,
+            52.0,
+            RichText::new("SHARE").size(11.0).color(MUTED),
+            egui::Align::Max,
+            egui::Sense::hover(),
+        );
+        if bar_width > 0.0 {
+            table_cell(
+                ui,
+                bar_width,
+                RichText::new("OF ROOT").size(11.0).color(MUTED),
+                egui::Align::Min,
+                egui::Sense::hover(),
+            );
+        }
     });
     ui.separator();
     if ui
@@ -382,6 +466,7 @@ fn folder_tree(
     {
         *selected = 0;
     }
+    ui.add_space(5.0);
     let mut rows: Vec<_> = tree
         .children(0, EntryKind::Folder, top)
         .into_iter()
@@ -398,62 +483,79 @@ fn folder_tree(
             node.allocated as f32 / tree.nodes[0].allocated as f32
         };
         egui::Frame::new()
-            .fill(if *selected == id { SELECTED } else { BG })
-            .inner_margin(egui::Margin::symmetric(6, 7))
-            .corner_radius(4)
+            .fill(if *selected == id { SELECTED } else { SURFACE })
+            .inner_margin(egui::Margin::symmetric(6, 4))
+            .corner_radius(5)
             .show(ui, |ui| {
+                ui.set_width((row_width - 12.0).max(1.0));
                 ui.horizontal(|ui| {
-                    let indent = (depth.min(12) * 16) as f32;
-                    ui.add_space(indent.min((ui.available_width() - 330.0).max(0.0)));
-                    let arrow = if open {
-                        icons::CARET_DOWN
-                    } else {
-                        icons::CARET_RIGHT
-                    };
-                    if ui
-                        .add_enabled(has_children, egui::Button::new(arrow).frame(false).small())
-                        .clicked()
-                    {
-                        if open {
-                            expanded.remove(&id);
-                        } else {
-                            expanded.insert(id);
-                        }
-                    }
-                    ui.label(
-                        RichText::new(icons::FOLDER)
-                            .size(22.0)
-                            .color(if *selected == id { AMBER } else { TEXT }),
+                    let name_width = (ui.available_width() - metrics_width - 8.0).max(85.0);
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(name_width, 28.0),
+                        egui::Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.set_min_width(name_width);
+                            let indent = (depth.min(12) * 14) as f32;
+                            ui.add_space(indent.min((name_width - 130.0).max(0.0)));
+                            let arrow = if open {
+                                icons::CARET_DOWN
+                            } else {
+                                icons::CARET_RIGHT
+                            };
+                            if ui
+                                .add_enabled(
+                                    has_children,
+                                    egui::Button::new(arrow).frame(false).small(),
+                                )
+                                .clicked()
+                            {
+                                if open {
+                                    expanded.remove(&id);
+                                } else {
+                                    expanded.insert(id);
+                                }
+                            }
+                            ui.label(RichText::new(icons::FOLDER).size(19.0).color(AMBER));
+                            if table_cell(
+                                ui,
+                                ui.available_width(),
+                                RichText::new(node.name.to_string_lossy()).color(TEXT),
+                                egui::Align::Min,
+                                egui::Sense::click(),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .on_hover_text(display_path(&tree.path(id)))
+                            .clicked()
+                            {
+                                *selected = id;
+                            }
+                        },
                     );
-                    let label = node.name.to_string_lossy();
-                    if ui
-                        .add_sized(
-                            Vec2::new((ui.available_width() - 165.0).max(45.0), 25.0),
-                            egui::Button::new(label.as_ref()).frame(false).truncate(),
-                        )
-                        .on_hover_text(display_path(&tree.path(id)))
-                        .clicked()
-                    {
-                        *selected = id;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(format!("{:.1}%", share * 100.0))
-                                .color(MUTED)
-                                .size(14.0),
-                        );
-                        ui.label(RichText::new(human(node.allocated)).size(15.0));
-                    });
-                });
-                let bar_width = (ui.available_width() - 48.0).max(10.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(38.0);
-                    ui.add(
-                        egui::ProgressBar::new(share)
-                            .desired_width(bar_width)
-                            .desired_height(5.0)
-                            .fill(heat(share)),
+                    table_cell(
+                        ui,
+                        80.0,
+                        RichText::new(human(node.allocated)).strong(),
+                        egui::Align::Max,
+                        egui::Sense::hover(),
                     );
+                    table_cell(
+                        ui,
+                        52.0,
+                        RichText::new(format!("{:.1}%", share * 100.0)).color(MUTED),
+                        egui::Align::Max,
+                        egui::Sense::hover(),
+                    );
+                    if bar_width > 0.0 {
+                        ui.scope(|ui| {
+                            ui.visuals_mut().extreme_bg_color = LINE;
+                            ui.add(
+                                egui::ProgressBar::new(share)
+                                    .desired_width(bar_width)
+                                    .desired_height(7.0)
+                                    .fill(heat(share)),
+                            );
+                        });
+                    }
                 });
                 if !node.complete {
                     ui.label(
@@ -463,7 +565,6 @@ fn folder_tree(
                     );
                 }
             });
-        ui.separator();
         if expanded.contains(&id) {
             rows.extend(
                 tree.children(id, EntryKind::Folder, top)
@@ -477,6 +578,7 @@ fn folder_tree(
     if count == 0 {
         ui.label(RichText::new("No subfolders in this root.").color(MUTED));
     } else if count > top {
+        ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
                 "Showing {top} of {count} root folders. Increase Top to see more."
@@ -488,35 +590,43 @@ fn folder_tree(
 }
 
 #[allow(clippy::collapsible_if)]
-fn details(ui: &mut egui::Ui, tree: &Snapshot, selected: usize, top: usize) {
+fn details(ui: &mut egui::Ui, tree: &Snapshot, selected: usize, top: usize, files_height: f32) {
     let files = tree.children(selected, EntryKind::File, top);
-    if files.is_empty() {
-        ui.label(RichText::new("No immediate files in this folder.").color(MUTED));
-    }
-    for id in files {
-        let node = &tree.nodes[id];
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(if node.kind == EntryKind::Link {
-                    icons::LINK
-                } else {
-                    icons::FILE
-                })
-                .size(22.0),
-            );
-            ui.add_sized(
-                Vec2::new((ui.available_width() - 100.0).max(40.0), 28.0),
-                egui::Label::new(node.name.to_string_lossy()).truncate(),
-            )
-            .on_hover_text(display_path(&tree.path(id)));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(human(node.allocated));
-            });
+    egui::ScrollArea::vertical()
+        .id_salt("largest-files")
+        .max_height(files_height)
+        .show(ui, |ui| {
+            if files.is_empty() {
+                ui.label(RichText::new("No immediate files in this folder.").color(MUTED));
+            }
+            for id in files {
+                let node = &tree.nodes[id];
+                ui.add_space(2.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(if node.kind == EntryKind::Link {
+                            icons::LINK
+                        } else {
+                            icons::FILE
+                        })
+                        .size(22.0),
+                    );
+                    table_cell(
+                        ui,
+                        (ui.available_width() - 90.0).max(40.0),
+                        RichText::new(node.name.to_string_lossy()),
+                        egui::Align::Min,
+                        egui::Sense::hover(),
+                    )
+                    .on_hover_text(display_path(&tree.path(id)));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(human(node.allocated));
+                    });
+                });
+                ui.separator();
+            }
         });
-        ui.separator();
-    }
-    ui.add_space(28.0);
+    ui.add_space(18.0);
     ui.separator();
     ui.add_space(14.0);
     let path = tree.path(selected);
@@ -617,27 +727,40 @@ fn configure_context(ctx: &egui::Context) {
     }
     egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
     ctx.set_fonts(fonts);
-    // Our custom panel fills are dark regardless of the OS theme. Select the
-    // matching style before configuring it, including before the first OS event.
-    ctx.set_theme(egui::Theme::Dark);
+    // Use a complete light style even when the OS sends a dark-theme event.
+    ctx.set_theme(egui::Theme::Light);
     let mut style = (*ctx.style()).clone();
-    style.visuals = egui::Visuals::dark();
+    style.visuals = egui::Visuals::light();
     style.visuals.panel_fill = BG;
     style.visuals.window_fill = BG;
     style.visuals.override_text_color = Some(TEXT);
     style.visuals.selection.bg_fill = SELECTED;
+    style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    style.visuals.hyperlink_color = ACCENT;
+    style.visuals.faint_bg_color = SIDE;
+    style.visuals.extreme_bg_color = SURFACE;
+    style.visuals.widgets.inactive.bg_fill = SURFACE;
+    style.visuals.widgets.inactive.weak_bg_fill = SURFACE;
+    style.visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, LINE);
+    style.visuals.widgets.hovered.bg_fill = SELECTED;
+    style.visuals.widgets.hovered.weak_bg_fill = SELECTED;
+    style.visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    style.visuals.widgets.active.bg_fill = SELECTED;
+    style.visuals.widgets.active.weak_bg_fill = SELECTED;
     style.visuals.widgets.noninteractive.bg_stroke.color = LINE;
-    style.spacing.item_spacing = Vec2::new(10.0, 12.0);
-    style.spacing.button_padding = Vec2::new(14.0, 9.0);
+    style.visuals.widgets.noninteractive.bg_fill = LINE;
+    style.visuals.widgets.noninteractive.weak_bg_fill = LINE;
+    style.spacing.item_spacing = Vec2::new(8.0, 8.0);
+    style.spacing.button_padding = Vec2::new(10.0, 6.0);
     style
         .text_styles
-        .insert(egui::TextStyle::Body, egui::FontId::proportional(17.0));
+        .insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
     style
         .text_styles
-        .insert(egui::TextStyle::Button, egui::FontId::proportional(17.0));
+        .insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
     style
         .text_styles
-        .insert(egui::TextStyle::Heading, egui::FontId::proportional(26.0));
+        .insert(egui::TextStyle::Heading, egui::FontId::proportional(19.0));
     ctx.set_style(style);
 }
 
@@ -646,7 +769,7 @@ fn configure_context(ctx: &egui::Context) {
 mod tests {
     use super::*;
     #[test]
-    fn desktop_retains_readable_dark_style_when_system_theme_changes() {
+    fn desktop_retains_readable_light_style_when_system_theme_changes() {
         let ctx = egui::Context::default();
         configure_context(&ctx);
         // Native integrations deliver the OS theme after app creation and on changes.
@@ -661,12 +784,55 @@ mod tests {
                         assert_eq!(ui.visuals().text_color(), TEXT);
                         assert_eq!(ui.visuals().panel_fill, BG);
                         assert_eq!(ui.visuals().selection.bg_fill, SELECTED);
-                        assert!(ui.visuals().dark_mode);
-                        assert_eq!(ui.spacing().item_spacing, Vec2::new(10.0, 12.0));
+                        assert!(!ui.visuals().dark_mode);
                     });
                 },
             );
         }
+    }
+
+    #[test]
+    fn folder_rows_are_compact_with_left_aligned_names() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["first-folder", "second-folder"] {
+            std::fs::create_dir(root.path().join(name)).unwrap();
+        }
+        let snapshot =
+            Snapshot::scan(root.path(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let ctx = egui::Context::default();
+        configure_context(&ctx);
+        let output = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    Vec2::new(700.0, 500.0),
+                )),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    folder_tree(ui, &snapshot, &mut 0, &mut HashSet::new(), 10);
+                });
+            },
+        );
+        let position = |name| {
+            output
+                .shapes
+                .iter()
+                .find_map(|shape| {
+                    if let egui::Shape::Text(text) = &shape.shape {
+                        if text.galley.text() == name {
+                            return Some(text.pos);
+                        }
+                    }
+                    None
+                })
+                .expect("folder label is rendered")
+        };
+        let first = position("first-folder");
+        let second = position("second-folder");
+        assert!(first.x < 110.0, "folder name is centered: {first:?}");
+        assert!(second.y - first.y <= 48.0, "folder rows are too tall");
     }
 
     #[test]

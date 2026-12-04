@@ -3,11 +3,16 @@ $ErrorActionPreference = 'Stop'
 $Msi = (Resolve-Path $Msi).Path
 $binary = Join-Path $env:LOCALAPPDATA 'Programs/dutop/dutop-desktop.exe'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'dutop.lnk'
+$desktopShortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Dutop.lnk'
 $log = Join-Path $PWD 'target/msi-install.log'
 $process = Start-Process msiexec.exe -ArgumentList @('/i', "`"$Msi`"", '/qn', '/norestart', '/l*v', "`"$log`"") -Wait -PassThru
 if ($process.ExitCode -notin @(0, 3010)) { Get-Content $log -Tail 100; throw "MSI install failed: $($process.ExitCode)" }
 try {
     if (!(Test-Path $binary) -or !(Test-Path $shortcut)) { throw 'Executable or Start menu shortcut is missing' }
+    if (!(Test-Path $desktopShortcut)) { throw 'Desktop shortcut Dutop is missing' }
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut($desktopShortcut)
+    if ($link.TargetPath -ne $binary) { throw "Desktop shortcut points to the wrong executable: $($link.TargetPath)" }
     foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.txt')) {
         if (!(Test-Path (Join-Path (Split-Path $binary) $name))) { throw "Missing $name" }
     }
@@ -38,5 +43,5 @@ try {
 } finally {
     $remove = Start-Process msiexec.exe -ArgumentList @('/x', "`"$Msi`"", '/qn', '/norestart') -Wait -PassThru
     if ($remove.ExitCode -notin @(0, 3010)) { throw "MSI uninstall failed: $($remove.ExitCode)" }
-    if ((Test-Path $binary) -or (Test-Path $shortcut)) { throw 'Uninstall left executable or shortcut behind' }
+    if ((Test-Path $binary) -or (Test-Path $shortcut) -or (Test-Path $desktopShortcut)) { throw 'Uninstall left executable or shortcut behind' }
 }

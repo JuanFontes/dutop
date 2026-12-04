@@ -24,7 +24,8 @@ is not a screenshot of a running build. OS chrome and exact rendering can differ
 4. Use ARM64 for Windows on an Apple Silicon UTM VM; use x64 for Intel/AMD Windows.
 
 The MSI installs for the current user under `%LOCALAPPDATA%\Programs\dutop`, adds
-a **dutop** Start menu shortcut, and supports removal through **Settings → Apps**.
+a **dutop** Start menu shortcut and a **Dutop** desktop shortcut, and supports
+removal through **Settings → Apps**. Uninstall removes both shortcuts.
 It does not add a service, scheduled task, global PATH entry or administrator requirement.
 The ZIP runs directly after extraction. Both include licenses and dependency notices.
 
@@ -38,7 +39,10 @@ Get-FileHash .\dutop-desktop-0.2.0-aarch64-pc-windows-msvc.msi -Algorithm SHA256
 
 ## Explore a folder
 
-The desktop uses its own dark palette, independently of the Windows theme.
+The desktop uses its own light palette, independently of the Windows theme.
+Compact folder rows keep names, allocation and percentages aligned. Wide windows
+also show inline size bars; narrow windows retain the numeric columns. The file
+list scrolls independently so the selected-folder summary remains visible.
 
 - **Choose folder / Add folder:** pick a root, or drop a folder into the window.
 - **Arrow beside a folder:** expand its immediate subfolders, ranked by size.
