@@ -76,8 +76,9 @@ def notices(destination, target, package_name='dutop'):
         name = f"{dependency['name']}-{dependency['version']}"
         found = [p for p in source.iterdir()
                  if p.is_file() and p.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE', 'COPYRIGHT'))]
-        if not found and package_name == 'dutop-desktop':
-            upstream = ROOT / 'packaging/windows/upstream-licenses'
+        if not found and ('apple-darwin' in target or package_name == 'dutop-desktop'):
+            platform = 'macos' if 'apple-darwin' in target else 'windows'
+            upstream = ROOT / 'packaging' / platform / 'upstream-licenses'
             catalog = json.loads((upstream / 'sources.json').read_text())
             recorded = catalog.get(name)
             vcs = json.loads((source / '.cargo_vcs_info.json').read_text())

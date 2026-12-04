@@ -31,8 +31,13 @@ The [website workflow](../.github/workflows/pages.yml) is separate and path-filt
 changes to website sources, public guide/image inputs, `Cargo.toml` or the Pages
 workflow trigger it. Ready PRs check formatting; Dependabot PRs also build and
 validate the pages. PRs never upload Pages artifacts or deploy. Matching pushes
-to main, published releases and manual dispatches on main build and deploy the
-site. Its temporary Pages artifact contains only website files, never native
+to main and manual dispatches on main build and deploy the site. A published
+release dispatches this same workflow on main, so the deployment uses a branch
+reference instead of a tag. The `github-pages` environment should allow main;
+release tags do not need deployment permission. This avoids the
+[Pages deployment issue](https://github.com/actions/deploy-pages/issues/383)
+where a successful tag deployment can leave an older site visible for the same
+commit. Its temporary artifact contains only website files, never native
 application packages. Download links use the latest published stable version.
 
 ## Native targets and artifacts
@@ -63,7 +68,7 @@ CLI archives, Debian packages or Homebrew downloads.
    tests appropriate to the change and inspect visible UI changes on Windows.
 3. Merge the reviewed PR. Wait for the exact main commit's lint and native tests
    to pass. Main does not generate packages to reuse for a release.
-4. Create a version tag at that successful commit, for example `v0.3.0`.
+4. Create a version tag at that successful commit, for example `v0.3.1`.
    Do not move a published tag or overwrite existing release assets.
 5. Dispatch **Release** at that tag, with the same tag as input. The workflow
    requires matching root/core/desktop versions, a commit on main and successful
@@ -102,7 +107,7 @@ versions and includes dependency and Rust-standard-library notices. See
 To validate downloaded Unix artifacts and generate a formula:
 
 ```sh
-python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.0 > dutop.rb
+python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.1 > dutop.rb
 ```
 
 `--bundle DIRECTORY` also creates a new release directory. `--local` generates

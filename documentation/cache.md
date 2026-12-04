@@ -88,6 +88,11 @@ the underlying storage changes.
 
 ## Incremental refresh
 
+Starting with 0.3.1, the macOS adapter uses maintained `objc2` framework bindings.
+Existing 0.3.0 observations and event cursors remain compatible: upgrading does
+not require `--cache-clear` or a forced rescan. The usual history and filesystem
+validation still applies before reusing a saved observation.
+
 On macOS, a saved generation can use persistent per-volume FSEvents history.
 Observation starts before scanning. Changed paths identify subtrees to reread;
 events are not treated as byte deltas. Repeated historical events are compared
