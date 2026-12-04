@@ -1,0 +1,113 @@
+---
+import Doc from '../../layouts/Doc.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { docHref, release, version } from '../../lib/site';
+const options = [
+  {
+    id: 'brew',
+    name: 'Homebrew',
+    lang: 'bash',
+    code: 'brew install juanfontes/tap/dutop\ndutop --top 4 ~/Downloads',
+    note: 'For macOS and Linux, on ARM64 or x86_64. Homebrew adds the tap automatically.',
+  },
+  {
+    id: 'debian',
+    name: 'Debian / Ubuntu',
+    lang: 'bash',
+    code: `sudo apt install ./dutop_${version}_amd64.deb\ndutop --top 4 ~/Downloads`,
+    note: 'First download and verify the Debian package from the release. Use arm64 instead of amd64 for an ARM system.',
+  },
+  {
+    id: 'windows',
+    name: 'Windows',
+    code: null,
+    note: 'Download the x64 or ARM64 MSI, verify its checksum and run the installer. Open the Dutop desktop shortcut, then choose a root folder. A portable ZIP is also available.',
+  },
+];
+---
+
+<Doc
+  title="Quick start"
+  description="Install dutop, scan a folder and find your biggest entries."
+  slug="quick-start"
+  section="Getting started"
+>
+  <section>
+    <h2>Get your first view</h2>
+    <div class="install-tabs" data-tabs>
+      <div
+        class="tab-list"
+        data-tab-list
+        aria-label="Installation platform"
+        hidden
+      >
+        {options.map((option) => (
+          <button
+            type="button"
+            id={`tab-${option.id}`}
+            data-tab
+            aria-controls={`panel-${option.id}`}
+          >
+            {option.name}
+          </button>
+        ))}
+      </div>
+      {options.map((option) => (
+        <section
+          class="tab-panel"
+          data-panel
+          id={`panel-${option.id}`}
+          tabindex="0"
+        >
+          <h3 class="tab-fallback-heading">{option.name}</h3>
+          {option.code && <CodeBlock code={option.code} lang={option.lang} />}
+          <p>{option.note}</p>
+          {option.id !== 'brew' && (
+            <p>
+              <a href={release}>Open the downloads</a> ·{' '}
+              <a href={docHref('installation')}>
+                Installation and checksum guide
+              </a>
+            </p>
+          )}
+        </section>
+      ))}
+    </div>
+  </section>
+  <section>
+    <h2>Choose how much to see</h2>
+    <CodeBlock
+      code={
+        'dutop                  # Top 10 here\ndutop --top 4           # A compact view\ndutop -n 20 ./projects  # More entries\ndutop --help           # Options and examples'
+      }
+    />
+    <p>
+      Choose 1–99 entries <strong>per panel</strong>. The entire directory is
+      still scanned and counted. A short terminal can show fewer live rows while
+      scanning; the final report uses your requested count.
+    </p>
+  </section>
+  <section>
+    <h2>Revisit a saved scan</h2>
+    <CodeBlock
+      code={
+        'dutop ~/projects\ndutop --cached ~/projects\ndutop --cached ~/projects/my-app'
+      }
+    />
+    <p>
+      <code>--cached</code> reads a saved observation without checking for
+      changes. Its age is shown. Default mode validates the filesystem;{' '}
+      <code>--refresh</code> forces a full scan. See{' '}
+      <a href={docHref('cache')}>cache and refresh</a>.
+    </p>
+  </section>
+  <section>
+    <h2>Read, then decide</h2>
+    <p>
+      The largest entries appear first. Percentages use the complete scan total;
+      sizes are allocated disk space. The command does not delete files.
+      Continue with <a href={docHref('reading-the-report')}>the report guide</a>{' '}
+      or <a href={docHref('examples')}>everyday examples</a>.
+    </p>
+  </section>
+</Doc>

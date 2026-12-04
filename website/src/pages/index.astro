@@ -1,0 +1,249 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Icon from '../components/Icon.astro';
+import {
+  version,
+  docHref,
+  repository,
+  absolute,
+  href,
+  release,
+} from '../lib/site';
+const description =
+  'Find the biggest folders and files, with the complete disk usage below. A native Rust CLI for macOS and Linux, plus a folder explorer for Windows.';
+const software = {
+  '@type': 'SoftwareApplication',
+  name: 'dutop',
+  description,
+  url: absolute(),
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'macOS; Linux; Windows',
+  softwareVersion: version,
+  license: `${repository}/blob/main/LICENSE`,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<Base
+  title="Big folders. Big files. One clear view."
+  description={description}
+  structured={[software]}
+>
+  <Header />
+  <main id="main-content" class="home">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Open source · v{version}</p>
+        <h1 id="hero-title">
+          Big folders.
+          <br />
+          Big files.
+          <br />
+          One clear view.
+        </h1>
+        <p class="lead">
+          Find what takes up space.
+          <br class="desktop-break" /> Keep the complete picture.
+        </p>
+        <div class="hero-actions">
+          <a class="button" href={docHref('quick-start')}>
+            Get started
+          </a>
+          <a class="text-link" href={docHref()}>
+            Read the docs <Icon name="arrow-right" />
+          </a>
+        </div>
+      </div>
+      <div class="hero-terminal">
+        <div class="terminal-bar">
+          <span class="terminal-status" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span>dutop</span>
+          <span aria-hidden="true"></span>
+        </div>
+        <div class="terminal-code">
+          <CodeBlock
+            code={
+              'brew install juanfontes/tap/dutop\ndutop --top 4 ~/Downloads'
+            }
+          />
+        </div>
+        <div class="terminal-summary">
+          <div>
+            <strong>01—04</strong>
+            <span>largest folders</span>
+          </div>
+          <div>
+            <strong>01—04</strong>
+            <span>largest files</span>
+          </div>
+          <div>
+            <strong>100%</strong>
+            <span>of the scan in the total</span>
+          </div>
+        </div>
+        <p class="terminal-note">
+          # Two rankings. One complete total.
+          <br /># Read-only scan. Back to your shell.
+        </p>
+      </div>
+    </section>
+    <div class="platform-line">
+      <a href={docHref('installation')}>Homebrew</a>
+      <span>·</span>
+      <span>macOS & Linux</span>
+      <span>·</span>
+      <span>ARM64 & x86_64</span>
+      <span>·</span>
+      <a href={docHref('windows')}>Windows desktop preview</a>
+    </div>
+    <section class="report-section" aria-labelledby="report-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow muted">The report</p>
+          <h2 id="report-title">
+            The biggest entries.
+            <br />
+            The whole directory.
+          </h2>
+        </div>
+        <p>
+          Folders are measured recursively, then ranked beside files at the
+          level you chose. Hidden entries and everything outside the top list
+          still count.
+        </p>
+      </div>
+      <figure class="report-preview">
+        <img
+          src={`${href()}images/dutop-preview.png`}
+          alt="Actual dutop report: top four folders beside top four files, with sizes, percentages and the complete 2.6 MiB total."
+          width="2568"
+          height="1062"
+          loading="eager"
+        />
+        <figcaption>
+          Actual terminal output on a sample directory.{' '}
+          <a href={docHref('reading-the-report')}>
+            Learn to read the report <Icon name="arrow-right" />
+          </a>
+        </figcaption>
+      </figure>
+    </section>
+    <section
+      class="project-section section-border"
+      aria-labelledby="install-title"
+    >
+      <div>
+        <p class="eyebrow">Install with Homebrew</p>
+        <h2 id="install-title">One command. Your next clear view.</h2>
+        <p>
+          Install the native command on macOS or Linux. No Python, Rust
+          toolchain or separate tap command is needed to run the package.
+        </p>
+        <a class="text-link" href={docHref('installation')}>
+          All installation options <Icon name="arrow-right" />
+        </a>
+      </div>
+      <div>
+        <CodeBlock
+          label="Homebrew"
+          code={'brew install juanfontes/tap/dutop\ndutop --top 10'}
+        />
+        <p class="install-hint">
+          Prefer a download? Choose a{' '}
+          <a href={release}>native archive or Debian package</a>, or get the
+          Windows app.
+        </p>
+      </div>
+    </section>
+    <section
+      class="windows-section section-border"
+      aria-labelledby="windows-title"
+    >
+      <div>
+        <p class="eyebrow muted">Windows desktop · Preview</p>
+        <h2 id="windows-title">
+          Pick a folder.
+          <br />
+          Follow the space.
+        </h2>
+        <p class="lead">
+          An expandable folder tree, size rankings and file details. The same
+          scanner, with a window of its own.
+        </p>
+        <p class="muted">
+          Native MSI and portable ZIP for x64 and ARM64. The installer adds a{' '}
+          <strong>Dutop</strong> desktop shortcut.
+        </p>
+        <a class="text-link" href={docHref('windows')}>
+          Explore the Windows app <Icon name="arrow-right" />
+        </a>
+      </div>
+      <a
+        class="windows-preview"
+        href={docHref('windows')}
+        aria-label="Read the Windows desktop guide"
+      >
+        <img
+          src={`${href()}images/dutop-windows.png`}
+          alt="The actual dutop Windows app, showing a light folder tree and files in UTM Guest Tools."
+          width="1276"
+          height="903"
+          loading="lazy"
+        />
+      </a>
+    </section>
+    <section
+      class="feature-strip section-border"
+      aria-label="More ways to use dutop"
+    >
+      <div>
+        <span class="eyebrow">01 / Explore</span>
+        <h3>Your top count.</h3>
+        <p>
+          Show 1–99 entries in each panel. A smaller list keeps the same
+          complete total.
+        </p>
+        <a class="text-link" href={docHref('examples')}>
+          Try the examples <Icon name="arrow-right" />
+        </a>
+      </div>
+      <div>
+        <span class="eyebrow">02 / Revisit</span>
+        <h3>A saved starting point.</h3>
+        <p>
+          Read an earlier observation immediately with <code>--cached</code>,
+          including subfolders from a parent scan.
+        </p>
+        <a class="text-link" href={docHref('cache')}>
+          Understand the cache <Icon name="arrow-right" />
+        </a>
+      </div>
+      <div>
+        <span class="eyebrow">03 / Understand</span>
+        <h3>Know what is counted.</h3>
+        <p>
+          Allocated space, visible partial results and explicit link handling.
+          Every number has a meaning.
+        </p>
+        <a class="text-link" href={docHref('size-accounting')}>
+          How sizes work <Icon name="arrow-right" />
+        </a>
+      </div>
+    </section>
+    <footer class="home-footer">
+      <p>Local scanning. Native Rust. MIT licensed.</p>
+      <nav aria-label="Footer">
+        <a href={repository}>GitHub</a>
+        <a href={`${repository}/releases`}>Releases</a>
+        <a href={`${repository}/blob/main/LICENSE`}>MIT license</a>
+        <a href={`${href()}sitemap.xml`}>Sitemap</a>
+      </nav>
+    </footer>
+  </main>
+</Base>
