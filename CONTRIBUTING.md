@@ -236,8 +236,8 @@ Distribution builds, package checks and artifact uploads run only during release
 Returning a PR to draft cancels its older lint run; GitHub can retain a record
 with skipped jobs, but no draft runner executes.
 
-[Dependabot](.github/dependabot.yml) checks the Rust workspaces, GitHub Actions
-and Docker base image weekly on Mondays at 09:00 America/Sao_Paulo. Minor and
+[Dependabot](.github/dependabot.yml) checks the Rust workspaces, website npm packages,
+GitHub Actions and Docker base image weekly on Mondays at 09:00 America/Sao_Paulo. Minor and
 patch Rust/Actions updates are grouped; major updates remain separate. Security
 alerts and automated security updates are enabled in the repository settings;
 security fixes do not wait for the weekly version-update schedule. Dependabot
@@ -246,6 +246,12 @@ the usual main-branch checks run.
 
 Public application documentation belongs in `documentation/`. Do not commit
 private plans, discussion notes, internal decisions or local verification reports.
+
+The public website lives in `website/`; see its [maintenance guide](website/README.md).
+Ready human-authored PRs also check website formatting. A separate main-only
+Pages workflow validates and deploys the static site; its temporary upload is not
+a native application release. Cache and Windows web pages come from the public
+Markdown guides, so edit those original files instead of generated pages.
 
 Keep automatic checks enabled for commits pushed to `main`. Do not put skip-CI
 markers in their commit messages; a manually dispatched run is not a substitute
