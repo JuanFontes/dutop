@@ -23,6 +23,8 @@ Two ranked panels. A complete total. Back to your shell.</p>
 </p>
 
 <p>
+  <a href="https://juanfontes.github.io/dutop/">🌐 Website</a> ·
+  <a href="https://juanfontes.github.io/dutop/documentation/">📚 Documentation</a> ·
   <a href="#quick-start">🚀 Quick start</a> ·
   <a href="#preview">👀 Preview</a> ·
   <a href="https://github.com/JuanFontes/dutop/releases/latest">📦 Downloads</a> ·
@@ -349,6 +351,12 @@ Reports go to stdout; terminal progress and errors go to stderr.
 <a id="documentation"></a>
 
 ## 📚 Go deeper
+
+Explore the **[dutop website](https://juanfontes.github.io/dutop/)** for the
+[quick start](https://juanfontes.github.io/dutop/documentation/quick-start/),
+[installation guide](https://juanfontes.github.io/dutop/documentation/installation/),
+[examples](https://juanfontes.github.io/dutop/documentation/examples/) and
+[complete CLI reference](https://juanfontes.github.io/dutop/documentation/cli-reference/).
 
 | Looking for… | Read |
 | --- | --- |

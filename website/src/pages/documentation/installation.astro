@@ -1,0 +1,148 @@
+---
+import Doc from '../../layouts/Doc.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { version, download, release, docHref } from '../../lib/site';
+const packages = [
+  ['macOS · Apple Silicon', `dutop-${version}-aarch64-apple-darwin.tar.gz`],
+  ['macOS · Intel', `dutop-${version}-x86_64-apple-darwin.tar.gz`],
+  ['Linux · x86_64', `dutop-${version}-x86_64-unknown-linux-musl.tar.gz`],
+  ['Linux · ARM64', `dutop-${version}-aarch64-unknown-linux-musl.tar.gz`],
+  ['Debian / Ubuntu · amd64', `dutop_${version}_amd64.deb`],
+  ['Debian / Ubuntu · arm64', `dutop_${version}_arm64.deb`],
+  [
+    'Windows · x64 installer',
+    `dutop-desktop-${version}-x86_64-pc-windows-msvc.msi`,
+  ],
+  [
+    'Windows · ARM64 installer',
+    `dutop-desktop-${version}-aarch64-pc-windows-msvc.msi`,
+  ],
+  [
+    'Windows · x64 portable',
+    `dutop-desktop-${version}-x86_64-pc-windows-msvc.zip`,
+  ],
+  [
+    'Windows · ARM64 portable',
+    `dutop-desktop-${version}-aarch64-pc-windows-msvc.zip`,
+  ],
+];
+---
+
+<Doc
+  title="Installation"
+  description="Use Homebrew, a native download, a Debian package or the Windows installer."
+  slug="installation"
+  section="Getting started"
+>
+  <section id="homebrew">
+    <h2>Homebrew</h2>
+    <p>
+      With Homebrew installed, run this on macOS or Linux, ARM64 or x86_64. The
+      fully qualified formula adds the tap automatically.
+    </p>
+    <CodeBlock
+      code={
+        'brew install juanfontes/tap/dutop\ndutop --version\ndutop --top 4 ~/Downloads'
+      }
+    />
+    <h3>Update or remove</h3>
+    <CodeBlock
+      code={
+        'brew update\nbrew upgrade dutop\n\n# Remove the executable when you no longer need it.\nbrew uninstall dutop'
+      }
+    />
+    <p>
+      Run <code>dutop --cache-clear</code> first if you also want to remove
+      saved observations. If the wrong version runs, use{' '}
+      <code>type -a dutop</code> to look for an older executable earlier in your
+      PATH.
+    </p>
+  </section>
+  <section id="downloads">
+    <h2>Native downloads · v{version}</h2>
+    <p>
+      Choose your operating system and architecture. These packages run without
+      Rust or Python.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>System</th>
+          <th>Download</th>
+        </tr>
+      </thead>
+      <tbody>
+        {packages.map(([system, file]) => (
+          <tr>
+            <td>{system}</td>
+            <td>
+              <a href={download(file)}>{file}</a>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      <a href={download('SHA256SUMS')}>Download SHA256SUMS</a> ·{' '}
+      <a href={release}>Release notes and all assets</a>
+    </p>
+  </section>
+  <section id="checksums">
+    <h2>Verify before installing</h2>
+    <p>
+      Download <code>SHA256SUMS</code> from the same release. Calculate the
+      selected file's hash and compare it with the matching filename in that
+      manifest.
+    </p>
+    <CodeBlock
+      label="macOS"
+      code={`shasum -a 256 dutop-${version}-aarch64-apple-darwin.tar.gz`}
+    />
+    <CodeBlock label="Linux" code={`sha256sum dutop_${version}_amd64.deb`} />
+    <CodeBlock
+      label="PowerShell"
+      lang="powershell"
+      code={`Get-FileHash .\\dutop-desktop-${version}-x86_64-pc-windows-msvc.msi -Algorithm SHA256`}
+    />
+  </section>
+  <section id="debian">
+    <h2>Debian / Ubuntu</h2>
+    <CodeBlock
+      code={`sudo apt install ./dutop_${version}_amd64.deb\ndutop --help`}
+    />
+    <p>
+      Use <code>arm64</code> on ARM. This installs a local package; it does not
+      add a package repository. Remove it with{' '}
+      <code>sudo apt remove dutop</code>.
+    </p>
+  </section>
+  <section id="archives">
+    <h2>Native archives</h2>
+    <p>
+      After verification, extract the archive and run the executable. For an
+      Apple Silicon Mac:
+    </p>
+    <CodeBlock
+      code={`tar -xzf dutop-${version}-aarch64-apple-darwin.tar.gz\n./dutop-${version}-aarch64-apple-darwin/dutop --help`}
+    />
+    <p>
+      To use it from any directory, place the executable in a directory on your
+      PATH. Keep license notices with redistributed packages. See{' '}
+      <a href={docHref('compatibility')}>platform compatibility</a>.
+    </p>
+  </section>
+  <section id="windows">
+    <h2>Windows</h2>
+    <p>
+      The MSI installs for the current user and creates the{' '}
+      <strong>Dutop</strong> desktop shortcut. The ZIP runs after extraction.
+      Use ARM64 for Windows in UTM on Apple Silicon; use x64 on Intel/AMD
+      systems.
+    </p>
+    <p>
+      Builds are unsigned. See the{' '}
+      <a href={docHref('windows')}>Windows guide</a> for verification,
+      installation, usage and preview limitations.
+    </p>
+  </section>
+</Doc>
