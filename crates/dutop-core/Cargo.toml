@@ -1,0 +1,19 @@
+[package]
+name = "dutop-core"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Shared native disk accounting for dutop"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.5", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+dutop-windows-fs = { path = "../windows-fs" }
+
+[lints.rust]
+unsafe_code = "forbid"

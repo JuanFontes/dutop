@@ -1,0 +1,101 @@
+name: Windows desktop
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: Build and verify release installers instead of running main-branch tests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows ${{ inputs.packages && 'packages' || 'tests' }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            arch: x64
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            arch: arm64
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.0
+      RUSTFLAGS: '-C target-feature=+crt-static'
+      DOTNET_ROLL_FORWARD: Major
+      TARGET: ${{ matrix.target }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Install native Rust toolchain
+        run: rustup toolchain install 1.100.0 --profile minimal --component clippy --target $env:TARGET
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: rust-cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-
+      - name: Test native allocation and snapshot navigation
+        if: ${{ !inputs.packages }}
+        run: cargo test --locked -p dutop-core --target $env:TARGET
+      - name: Test background scanning and preferences
+        if: ${{ !inputs.packages }}
+        run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features --target $env:TARGET
+      - name: Check Windows adapter and desktop
+        if: ${{ !inputs.packages }}
+        run: cargo clippy --locked --manifest-path crates/dutop-desktop/Cargo.toml --all-targets --target $env:TARGET -- -D warnings
+      - name: Check isolated Windows FFI
+        if: ${{ !inputs.packages }}
+        run: cargo clippy --locked -p dutop-windows-fs --target $env:TARGET -- -D warnings
+      - name: Check GUI layout at the minimum window size
+        if: ${{ !inputs.packages }}
+        run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --lib ui::tests --target $env:TARGET
+      - name: Build standalone desktop executable
+        if: inputs.packages
+        run: cargo build --locked --release --manifest-path crates/dutop-desktop/Cargo.toml --target $env:TARGET
+      - name: Generate MSI, portable ZIP, and checksums
+        if: inputs.packages
+        run: ./scripts/windows_package.ps1 -Target $env:TARGET
+      - name: Install, launch, and uninstall MSI
+        if: inputs.packages
+        run: ./tests/windows_installer.ps1 -Msi (Get-ChildItem dist/windows/*.msi).FullName
+      - if: inputs.packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-desktop-${{ matrix.arch }}
+          path: |
+            dist/windows/*.msi
+            dist/windows/*.zip
+            dist/windows/SHA256SUMS
+          if-no-files-found: error
+      - name: Upload installer diagnostics on failure
+        if: failure() && inputs.packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-diagnostics-${{ matrix.arch }}
+          path: |
+            target/msi-install.log
+            target/desktop-stderr.txt
+          if-no-files-found: ignore
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always() && steps.rust-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}

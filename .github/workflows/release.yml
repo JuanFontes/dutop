@@ -1,4 +1,4 @@
-name: Draft release
+name: Release
 on:
   workflow_dispatch:
     inputs:
@@ -8,6 +8,11 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -20,6 +25,7 @@ jobs:
       - name: Require an exact version tag at this workflow commit
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import os, re, subprocess, tomllib
@@ -29,12 +35,20 @@ jobs:
           assert tag == 'v' + version
           commit = subprocess.check_output(['git', 'rev-parse', 'refs/tags/' + tag + '^{commit}'], text=True).strip()
           assert commit == os.environ['GITHUB_SHA'], 'tag must point at the workflow commit'
+          for path in ('crates/dutop-core/Cargo.toml', 'crates/dutop-desktop/Cargo.toml'):
+              assert tomllib.load(open(path, 'rb'))['package']['version'] == version
+          subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'origin/main'], check=True)
+          import json
+          endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/ci.yml/runs?head_sha={commit}&event=push&branch=main&status=completed"
+          runs = json.loads(subprocess.check_output(['gh', 'api', endpoint], text=True))['workflow_runs']
+          assert any(run['head_sha'] == commit and run['conclusion'] == 'success' for run in runs), 'main CI must pass for the exact release commit'
+
           PY
-  checks:
+  packages:
     needs: validate
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/packages.yml
   draft:
-    needs: checks
+    needs: packages
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -52,6 +66,16 @@ jobs:
         run: |
           python3 scripts/prepare_tap.py --artifacts artifacts \
             --version "${RELEASE_TAG#v}" --bundle release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: windows-desktop-*
+          path: windows-artifacts
+      - name: Verify and add the Windows desktop installers
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 scripts/windows_package.py bundle --artifacts windows-artifacts \
+            --version "${RELEASE_TAG#v}" --output release
       - name: Create a draft; publishing remains an explicit maintainer action
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,4 +86,4 @@ jobs:
             prerelease_args+=(--prerelease)
           fi
           gh release create "$RELEASE_TAG" release/* --verify-tag --draft "${prerelease_args[@]}" \
-            --title "dutop $RELEASE_TAG" --notes-file docs/release-notes.md
+            --title "dutop $RELEASE_TAG" --notes-file documentation/release-notes.md

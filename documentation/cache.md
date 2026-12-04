@@ -27,7 +27,7 @@ dutop --cached ~/projects/app
 dutop --refresh ~/projects/app
 ```
 
-**This delivery does not infer freshness from a directory's modification time.**
+**dutop does not infer freshness from a directory's modification time.**
 A write deep in a tree need not change the root's timestamp. Default mode validates
 change history and candidate metadata on supported macOS volumes; otherwise it
 scans. `--refresh` always scans. `--cached` skips validation and can return entries
@@ -118,7 +118,6 @@ claim.
 
 FSEvents is advisory, not an atomic filesystem snapshot. There is no guaranteed
 speedup in Auto: historical overlap, volume activity, child startup and index
-updates add overhead. In the current local fixture the incremental path reduced
-filesystem traversal but was slower overall than a warm full scan. `--cached`
-was the fastest explicit read. See [measurements and remaining platform checks](cache-d2-verification.md)
-and the [approved design](superpowers/specs/2026-12-01-dutop-cache-design.md).
+updates add overhead. Whether incremental validation is faster depends on the
+filesystem and workload. `--cached` is the explicit option for reading a saved
+observation without revalidating it; use `--refresh` when freshness matters.

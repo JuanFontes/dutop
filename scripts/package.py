@@ -55,13 +55,14 @@ def checksums(files, output):
     return path
 
 
-def notices(destination, target):
+def notices(destination, target, package_name='dutop'):
     """Retain licenses for this target's normal and build dependency graph."""
+    manifest = ROOT / ('crates/dutop-desktop/Cargo.toml' if package_name == 'dutop-desktop' else 'Cargo.toml')
     metadata = json.loads(subprocess.check_output(
-        ['cargo', 'metadata', '--locked', '--offline', '--filter-platform', target,
+        ['cargo', 'metadata', '--manifest-path', str(manifest), '--locked', '--offline', '--filter-platform', target,
          '--format-version', '1'], cwd=ROOT))
     tree = subprocess.check_output(
-        ['cargo', 'tree', '--locked', '--offline', '--target', target,
+        ['cargo', 'tree', '--manifest-path', str(manifest), '--locked', '--offline', '-p', package_name, '--target', target,
          '--edges', 'normal,build', '--prefix', 'none', '--format', '{p}'],
         cwd=ROOT, text=True)
     included = {tuple(line.split()[:2]) for line in tree.splitlines()}
@@ -69,17 +70,39 @@ def notices(destination, target):
     index = ['Third-party dependency notices', '',
              'Normal and build dependencies for the packaged target are listed.', '']
     for dependency in sorted(metadata['packages'], key=lambda item: item['name']):
-        if dependency['name'] == 'dutop' or (dependency['name'], 'v' + dependency['version']) not in included:
+        if dependency['name'] == package_name or (dependency['name'], 'v' + dependency['version']) not in included:
             continue
         source = Path(dependency['manifest_path']).parent
         name = f"{dependency['name']}-{dependency['version']}"
         found = [p for p in source.iterdir()
                  if p.is_file() and p.name.upper().startswith(('LICENSE', 'COPYING', 'NOTICE', 'COPYRIGHT'))]
+        if not found and package_name == 'dutop-desktop':
+            upstream = ROOT / 'packaging/windows/upstream-licenses'
+            catalog = json.loads((upstream / 'sources.json').read_text())
+            recorded = catalog.get(name)
+            vcs = json.loads((source / '.cargo_vcs_info.json').read_text())
+            if not recorded or recorded['revision'] != vcs['git']['sha1']:
+                raise ValueError(f'missing exact upstream license revision: {name}')
+            for entry in recorded['files']:
+                path = upstream / entry['path']
+                if hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+                    raise ValueError(f'modified upstream license: {path}')
+                found.append(path)
         if not found:
             raise ValueError(f'missing upstream license files: {name}')
         (destination / name).mkdir()
         for path in found:
             shutil.copy2(path, destination / name / path.name)
+        if package_name == 'dutop-desktop':
+            # GUI dependencies bundle fonts and third-party code with notices
+            # below their crate root. Preserve their original relative paths.
+            for path in source.rglob('*'):
+                if path.is_file() and path.parent != source and (
+                    'license' in path.name.lower() or path.name.upper().startswith(('OFL', 'UFL', 'COPYING', 'NOTICE', 'COPYRIGHT'))
+                ):
+                    copied = destination / name / path.relative_to(source)
+                    copied.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, copied)
         index.append(f"{name}: {dependency['license']}")
         if dependency['name'] == 'libsqlite3-sys':
             # Keep the bundled engine's upstream declaration as well as the
@@ -211,8 +234,9 @@ def main():
     if args.command == 'formula':
         print(formula(args.version, args.checksums.read_text()), end='')
         return
+    manifest = ROOT / 'Cargo.toml'
     metadata = json.loads(subprocess.check_output(
-        ['cargo', 'metadata', '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
+        ['cargo', 'metadata', '--manifest-path', str(manifest), '--locked', '--offline', '--no-deps', '--format-version', '1'], cwd=ROOT))
     version = next(p['version'] for p in metadata['packages'] if p['name'] == 'dutop')
     validate(version, args.target)
     binary = args.binary.resolve(strict=True)

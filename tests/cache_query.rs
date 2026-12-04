@@ -71,6 +71,34 @@ fn lookup_keeps_all_rows_and_does_not_traverse_changed_descendants() {
 }
 
 #[test]
+fn cached_lookup_needs_root_identity_but_not_directory_listing_permission() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let data = tempfile::tempdir().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    support::file(data.path(), "saved-file", 8192);
+    let mut cache = cache_at(state.path());
+    save(&mut cache, data.path());
+    let original = fs::metadata(data.path()).unwrap().permissions();
+    fs::set_permissions(data.path(), fs::Permissions::from_mode(0o111)).unwrap();
+
+    let listing_denied = fs::read_dir(data.path()).is_err();
+    let result =
+        RootStamp::read(data.path()).map(|stamp| cache.lookup(&stamp, &AtomicBool::new(false)));
+    fs::set_permissions(data.path(), original).unwrap();
+
+    if !listing_denied {
+        eprintln!("permission restriction unavailable; run as an unprivileged user");
+        return;
+    }
+    let cached = result
+        .expect("cached lookup should only inspect root metadata")
+        .expect("the saved observation remains readable");
+    assert_eq!(cached.report.files.len(), 1);
+    assert_eq!(cached.report.files[0].name, "saved-file");
+}
+
+#[test]
 fn replaced_root_is_a_miss_and_newest_complete_generation_wins() {
     let data = tempfile::tempdir().unwrap();
     let state = tempfile::tempdir().unwrap();

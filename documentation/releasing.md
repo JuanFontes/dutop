@@ -1,58 +1,80 @@
 # Releasing dutop
 
-Release executables do not require Rust or Python. Python 3.12+ is used only by
-packaging and terminal checks. The release compiler is Rust 1.100.0; CI separately
-checks the declared Rust 1.85 minimum.
+Release executables do not require Rust or Python. Rust 1.100.0 builds the
+packages; Python 3.12+ is used only for packaging and terminal checks. The CLI
+and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
 
-## Supported artifacts
+## CI by stage
 
-| Platform | Target | Archive | Debian |
+| Stage | Jobs | Distribution artifacts |
+| --- | --- | --- |
+| Draft pull request | None; jobs are skipped before allocating a runner | None |
+| Ready pull request | Formatting, Clippy and CLI dependency isolation | None |
+| Push to `main` | Lint, minimum Rust version and native tests | None |
+| Release | Native package builds, install checks and release assembly | Archives, Debian packages, MSI/ZIP and checksums |
+
+[CI](../.github/workflows/ci.yml) handles `opened`, `synchronize`, `reopened`,
+`ready_for_review` and `converted_to_draft`. Returning a PR to draft cancels an
+older run for that PR. GitHub can retain a workflow record with skipped jobs;
+no draft job executes. Only pushes to `main` run the native test matrix.
+
+The reusable [Windows workflow](../.github/workflows/windows.yml) runs tests on
+main and packaging only when called by [release packages](../.github/workflows/packages.yml).
+It has no independent dispatch trigger. Tests may compile local binaries, but
+main creates no distribution packages and uploads no artifacts.
+
+## Native targets and artifacts
+
+| Platform | Target | Native runner | Release packages |
 | --- | --- | --- | --- |
-| macOS ARM64 | `aarch64-apple-darwin` | `.tar.gz` | — |
-| macOS Intel | `x86_64-apple-darwin` | `.tar.gz` | — |
-| Linux ARM64 | `aarch64-unknown-linux-musl` | `.tar.gz` | `arm64.deb` |
-| Linux AMD64 | `x86_64-unknown-linux-musl` | `.tar.gz` | `amd64.deb` |
+| macOS ARM64 | `aarch64-apple-darwin` | `macos-15` | `.tar.gz` |
+| macOS Intel | `x86_64-apple-darwin` | `macos-15-intel` | `.tar.gz` |
+| Linux ARM64 | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` | `.tar.gz`, `arm64.deb` |
+| Linux AMD64 | `x86_64-unknown-linux-musl` | `ubuntu-24.04` | `.tar.gz`, `amd64.deb` |
+| Windows ARM64 | `aarch64-pc-windows-msvc` | `windows-11-arm` | `.msi`, portable `.zip` |
+| Windows x64 | `x86_64-pc-windows-msvc` | `windows-2025` | `.msi`, portable `.zip` |
 
-macOS has deployment target 13.0; native CI runs on macOS 15, not every older
-macOS version. Linux is statically linked with musl; native CI runs on Ubuntu
-24.04. Static linking avoids a host glibc version dependency, but does not promise
-compatibility with every kernel or filesystem.
+macOS binaries target macOS 13+; native tests run on macOS 15. Linux binaries use
+static musl linking, avoiding a host glibc dependency. Filesystem and kernel
+compatibility still matter. Windows uses the static MSVC runtime; its per-user
+installers are currently unsigned. See [Windows](windows.md) for compatibility
+and desktop limits.
 
-## Validate a candidate
+The desktop owns its workspace and lockfile. Its GUI dependencies do not enter
+CLI archives, Debian packages or Homebrew downloads.
 
-1. Update Cargo version and lockfile together, and edit `docs/release-notes.md`.
-2. Open a development PR. CI tests all four native targets, Rust 1.85, terminal
-   behavior, archive contents, Debian install/uninstall and Homebrew install/test/
-   uninstall. Permission checks run as unprivileged users.
-3. Review the source, dependency changes, license notices and CI evidence.
-4. Integrate the reviewed commit and create its exact version tag, for example
-   `v0.1.0`. Do not move a published tag or replace an existing artifact.
-5. Dispatch **Draft release** at that tag, with the same tag as its input. It checks
-   the version and commit, runs the package matrix, verifies checksums, then creates
-   a draft release (marked as a prerelease only for a prerelease tag). Nothing is automatically published to the public tap.
-6. Download and inspect the draft assets. The generated `dutop.rb` uses all four
-   verified archive SHA256 values. Publish the reviewed release, then update
-   `Formula/dutop.rb` in `JuanFontes/homebrew-tap` and run its focused package checks.
-7. Verify a fresh install from the actual published tap:
-   `brew install juanfontes/tap/dutop`, `brew test juanfontes/tap/dutop`, and
-   `dutop --version`. Check `type -a dutop` for a prior manual installation that
-   shadows Homebrew. Preserve that manual binary before changing it.
+## Publish a version
 
-If the exact release commit already has a successful **CI** run on `main`, a
-maintainer can reuse that run instead of dispatching a duplicate package matrix.
-Confirm the run's `head_sha`, conclusion, branch and workflow, download all four
-`dutop-*` artifacts from that run, and use `prepare_tap.py --bundle` to verify the
-six native packages and generate the release formula. Tag that same commit,
-create a draft with the verified bundle and `docs/release-notes.md`, then follow
-steps 6–7. Never substitute artifacts from a different commit or a partial run.
+1. Update the root, core and desktop versions together, refresh both lockfiles,
+   and update [release notes](release-notes.md) and install examples.
+2. Open a PR. Drafts execute no checks; mark ready to run lint. Run focused local
+   tests appropriate to the change and inspect visible UI changes on Windows.
+3. Merge the reviewed PR. Wait for the exact main commit's lint and native tests
+   to pass. Main does not generate packages to reuse for a release.
+4. Create a version tag at that successful commit, for example `v0.3.0`.
+   Do not move a published tag or overwrite existing release assets.
+5. Dispatch **Release** at that tag, with the same tag as input. The workflow
+   requires matching root/core/desktop versions, a commit on main and successful
+   push/main CI for that exact commit. It does not rerun the application test matrix.
+6. Release jobs build all six targets, smoke-test archives and installers, and
+   verify Homebrew install/test/uninstall for the four Unix targets. Windows
+   checks MSI installation, shortcut target, window launch/exit and removal;
+   Linux checks Debian installation/removal. These checks run on disposable runners.
+7. The workflow verifies checksums and creates a draft with ten native packages,
+   `SHA256SUMS` and `dutop.rb`. A version with a prerelease suffix is marked as a
+   prerelease. Inspect the assets and publish the draft.
+8. Update `Formula/dutop.rb` in `JuanFontes/homebrew-tap` from the verified release
+   formula. Check its diff and run `brew style` and `brew test dutop` after installing
+   the new version. Confirm `dutop --version` and check `type -a dutop` for a manual
+   installation that may shadow Homebrew.
 
-For the first release, the source repository must become public before publishing
-a formula for anonymous downloads. Review visibility separately from a private CI
-run. A draft or a formula pointing at private assets is not a working public install.
+The [Release workflow](../.github/workflows/release.yml) is the only automated
+entry point for distribution artifacts. Download them from the completed release,
+not from PR/main CI. The formula installs native archives, not Homebrew bottles.
 
-## Local package build
+## Local packaging
 
-On a matching native host, build the target with Rust 1.100.0, then:
+On a matching native host, build with Rust 1.100.0, then:
 
 ```sh
 python3 scripts/package.py build \
@@ -60,25 +82,26 @@ python3 scripts/package.py build \
   --binary target/aarch64-apple-darwin/release/dutop
 ```
 
-Use `MACOSX_DEPLOYMENT_TARGET=13.0` for macOS release builds. Linux packaging needs
-`dpkg-deb`, `musl-tools` and the matching Rust musl target. Package generation checks
-the binary's version and includes dependency and Rust standard library notices.
-Archive checksums cover every byte, including license documents.
+Use `MACOSX_DEPLOYMENT_TARGET=13.0` for macOS builds. Linux needs `dpkg-deb`,
+`musl-tools` and the corresponding Rust musl target. Package generation checks
+versions and includes dependency and Rust-standard-library notices. See
+[Windows packaging](windows.md#build-and-test) for the native MSI toolchain.
 
-`prepare_tap.py` accepts the separate artifact directories downloaded from CI,
-checks every manifest against its file, and rejects duplicate or missing archives:
+To validate downloaded Unix artifacts and generate a formula:
 
 ```sh
-python3 scripts/prepare_tap.py --artifacts artifacts --version 0.1.0 > dutop.rb
+python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.0 > dutop.rb
 ```
 
-`--local` changes URLs to verified local files for an isolated Homebrew candidate
-test. Never publish that local formula.
+`--bundle DIRECTORY` also creates a new release directory. `--local` generates
+local file URLs for disposable package checks; never publish that formula.
+`windows_package.py bundle` verifies both Windows architectures and appends their
+packages and checksums to an existing release bundle.
 
 ## Optional Docker build
 
-Docker is for producing Linux packages, not for scanning your host. No daemon,
-Compose service or Docker socket mount is required by dutop itself.
+Docker produces Linux packages; it is not needed to run dutop. No daemon, Compose
+service or Docker socket mount is required by the installed application.
 
 ```sh
 docker build --target artifacts --output type=local,dest=dist/linux-arm64 \
@@ -88,15 +111,8 @@ docker build --target artifacts --output type=local,dest=dist/linux-amd64 \
 ```
 
 The image pins the Rust base digest and Cargo.lock pins Rust dependencies. OS
-build-tool packages still follow the base distribution's repositories; this is
-not a claim of bit-for-bit reproducibility. Builds and filesystem tests run as an
-unprivileged builder. Use native CI results as the release evidence; emulation is
-useful for a local check but does not replace testing on the intended architecture.
-
-Docker cannot produce the macOS artifacts. Build them on the native macOS runners.
-
-## Homebrew terminology
-
-The tap installs our native release archives. These are **not Homebrew bottles**:
-bottles are a separate Homebrew build and relocation format. Neither approach
-requires end users to install Rust, but their publishing workflows differ.
+build tools still follow their upstream repositories, so this is not a claim of
+bit-for-bit reproducibility. Builds and filesystem checks run unprivileged.
+Emulation does not replace native platform tests. Docker cannot produce macOS
+packages or validate Windows installers; those use native runners. The Linux
+build context excludes desktop sources and Windows installer material.

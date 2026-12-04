@@ -9,3 +9,6 @@ __pycache__
 
 **/target
 crates/**/Cargo.lock
+# The Linux builder does not resolve or package the separate desktop workspace.
+crates/dutop-desktop
+packaging/windows

@@ -4,3 +4,15 @@
 
 /dist/
 __pycache__/
+/.wix/
+
+/crates/dutop-desktop/target/
+
+# Local plans and internal review records are not public documentation.
+/docs/
+/design-qa.md
+/documentation/superpowers/
+/documentation/testing/
+/documentation/*verification.md
+/documentation/images/*concept*
+/documentation/images/*comparison*

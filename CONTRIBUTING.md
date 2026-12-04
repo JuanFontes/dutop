@@ -28,10 +28,10 @@ platform support or dependencies before investing in a large implementation.
 ## Set up a checkout
 
 Fork and clone the repository, then create a branch for your change. Development
-currently happens on `dev`; base contributions on that branch for ongoing development.
+targets `main`; base contributions on that branch.
 
 ```sh
-git switch dev
+git switch main
 git switch -c feat/short-description
 cargo run --locked -- --help
 ```
@@ -49,7 +49,8 @@ meaningful comparison with installed release binaries.
 
 - macOS or Linux with Rust and Cargo.
 - Current development checks use **Rust 1.100.0**.
-- **Rust 1.85** is the tested minimum for the locked dependency graph. CI keeps
+- **Rust 1.85** is the tested minimum for the CLI and shared core. The Windows
+  desktop package requires **Rust 1.100.0**. CI keeps
   this check separate from builds with the release compiler.
 - Python 3.12+ is used by packaging and optional terminal tests. It is not a
   runtime dependency of `dutop`.
@@ -67,10 +68,11 @@ already cached.
 | `src/main.rs` | Command execution, terminal detection, progress, cancellation and exit handling. |
 | `src/cli.rs` | Arguments, validation, help and examples. |
 | `src/lib.rs` | Public modules and the shared top-count limit. |
-| `src/report.rs` | Report and entry data types. |
-| `src/scan/mod.rs` | Traversal, allocation accounting, ranking and partial results. |
-| `src/scan/unix.rs` | Native metadata and descriptor-relative filesystem access. |
-| `src/scan/observer.rs` | Raw traversal events, before hard-link attribution. |
+| `src/report.rs`, `src/scan/mod.rs` | Stable CLI imports re-exporting the shared core. |
+| `crates/dutop-core/src/scan/` | Shared traversal, allocation, ranking, observers and Unix/Windows backends. |
+| `crates/dutop-core/src/tree.rs` | Completed tree snapshots; ranked navigation without I/O. |
+| `crates/windows-fs/` | Isolated, read-only Windows metadata FFI. |
+| `crates/dutop-desktop/` | Windows GUI, background worker and saved-root preferences. |
 | `src/cache/` | Private SQLite observations, publication, eviction and descendant queries. |
 | `src/refresh/` | Full/incremental policy, bounded reconciliation, cancellation and UI updates. |
 | `src/changes/` | Coverage normalization and platform adapters. |
@@ -99,7 +101,9 @@ when the change crosses boundaries, and explain that impact in the pull request.
 | --- | --- |
 | Layout, colors, Unicode or clipping | `cargo test --locked --test render` |
 | Arguments, defaults, help or exit behavior | `cargo test --locked --test cli` |
-| Traversal or allocation accounting | `cargo test --locked --lib scan::tests` and `cargo test --locked --test scan` |
+| Traversal or allocation accounting | `cargo test --locked -p dutop-core` and `cargo test --locked --test scan --test scan_observer` |
+| Desktop scanning or preferences | `cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features` |
+| Windows installer or artifacts | `python3 -m unittest discover -s tests/packaging -p test_windows_package.py`; Windows workflow MSI smoke test |
 | Cache storage or descendant accounting | `cargo test --locked --test cache_storage --test cache_query` |
 | Event coverage or incremental updates | `cargo test --locked --test change_coverage --test incremental`; on macOS also `cargo test --locked --test macos_changes` and `cargo test --locked -p dutop-macos-events --lib` |
 | Refresh or cache options | `cargo test --locked --test refresh --test cli_cache` |
@@ -120,12 +124,26 @@ real output over mocks. Derive expected values independently of the implementati
 When touching Rust code, also check formatting and lint the application:
 
 ```sh
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --locked --lib --bin dutop -- -D warnings
 ```
 
 Run `cargo fmt` to apply formatting. If you change dependencies, review the
 `Cargo.toml` and `Cargo.lock` diffs together and explain why the dependency is needed.
+
+### Windows desktop contributions
+
+Use `cargo run --locked --manifest-path crates/dutop-desktop/Cargo.toml` on Windows. A plain `cargo build`
+continues to select only the CLI; do not make desktop dependencies mandatory for
+that package. Run `python3 scripts/check_cli_dependencies.py` after changing the
+workspace dependency graph. See [the Windows guide](documentation/windows.md) for toolchains,
+MSI generation, architecture selection and manual UI checks.
+
+Keep filesystem access in the worker/core, never inside UI rendering. Preserve
+explicit partial/error states, cancellation and selection after a completed scan.
+New native Windows operations belong in `crates/windows-fs`; the core and desktop
+crates forbid unsafe Rust. Include screenshots of the actual application when
+changing its interface; keep personal paths and private data out of examples.
 
 ### Terminal behavior
 
@@ -159,7 +177,7 @@ Keep test caches isolated with a temporary `HOME` and `XDG_CACHE_HOME` for child
 commands, or an explicit `CacheConfig` in Rust tests. Use `--no-cache` for a fresh
 accounting baseline. Do not clear a contributor's real cache. Performance reports
 must distinguish a saved observation from a revalidated result; see the
-[cache guide](docs/cache.md).
+[cache guide](documentation/cache.md).
 
 ### Packaging and release changes
 
@@ -168,8 +186,8 @@ logic, then exercise the actual changed package with `tests/package_smoke.py`.
 Review workflow changes with actionlint. A compatibility or release change needs
 native CI evidence for the affected targets; local emulation is not that evidence.
 
-See [releasing.md](docs/releasing.md) for native targets, Docker builds, license
-notices, draft releases and tap maintenance. The CI matrix checks install and
+See [releasing.md](documentation/releasing.md) for native targets, Docker builds, license
+notices, draft releases and tap maintenance. Release jobs check install and
 uninstall in disposable runners. Do not run those uninstall steps against a
 contributor's working installation without intending to remove it.
 
@@ -201,7 +219,7 @@ behavior need a concrete reason and checks for the affected paths.
 
 ## Open a focused pull request
 
-Target `dev` for ongoing development. Describe:
+Target `main`. Describe:
 
 1. The problem and a concrete before/after example.
 2. The resulting behavior and any compatibility or accounting impact.
@@ -212,8 +230,14 @@ Include wide and narrow output examples for visual changes. Use sample data so
 reviewers can reproduce the result. Update help or documentation when users need
 to learn new behavior, and keep unrelated refactors separate.
 
-Pull requests run CI; pushes to `main` run it again for the integrated commit.
-This avoids duplicate push jobs on development branches.
+Draft pull requests execute no jobs. Mark a PR ready for review to run formatting,
+Clippy and dependency-isolation lint. Pushes to `main` run lint and native tests.
+Distribution builds, package checks and artifact uploads run only during releases.
+Returning a PR to draft cancels its older lint run; GitHub can retain a record
+with skipped jobs, but no draft runner executes.
+
+Public application documentation belongs in `documentation/`. Do not commit
+private plans, discussion notes, internal decisions or local verification reports.
 
 Keep automatic checks enabled for commits pushed to `main`. Do not put skip-CI
 markers in their commit messages; a manually dispatched run is not a substitute
