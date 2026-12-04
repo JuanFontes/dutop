@@ -49,9 +49,10 @@ meaningful comparison with installed release binaries.
 
 - macOS or Linux with Rust and Cargo.
 - Current development checks use **Rust 1.100.0**.
-- **Rust 1.85** is the tested minimum for the CLI and shared core. The Windows
-  desktop package requires **Rust 1.100.0**. CI keeps
-  this check separate from builds with the release compiler.
+- **Rust 1.89** is the tested minimum for the CLI, including its bundled SQLite
+  cache. The shared core and isolated native adapters retain **Rust 1.85**.
+  The Windows desktop package requires **Rust 1.100.0**. CI checks the CLI and
+  core minimums separately from builds with the release compiler.
 - Python 3.12+ is used by packaging and optional terminal tests. It is not a
   runtime dependency of `dutop`.
 - The scanner integration tests compare a controlled fixture with `/usr/bin/du`.

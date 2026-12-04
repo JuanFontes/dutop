@@ -271,18 +271,18 @@ pub(super) fn execute(
     }
     cancelled(cancel)?;
     let report = report.ok_or_else(|| io::Error::other("incremental report unavailable"))?;
-    if let (Some(cache), Some(mut writer)) = (cache, writer) {
-        if !report.partial {
-            let result = writer
-                .set_history(covered.as_deref().unwrap_or(&[]), last_full)
-                .and_then(|()| {
-                    cache
-                        .publish(writer, &report, SystemTime::now())
-                        .map(|_| ())
-                });
-            if let Err(e) = result {
-                warning = Some(e.to_string())
-            }
+    if let (Some(cache), Some(mut writer)) = (cache, writer)
+        && !report.partial
+    {
+        let result = writer
+            .set_history(covered.as_deref().unwrap_or(&[]), last_full)
+            .and_then(|()| {
+                cache
+                    .publish(writer, &report, SystemTime::now())
+                    .map(|_| ())
+            });
+        if let Err(e) = result {
+            warning = Some(e.to_string())
         }
     }
     Ok(RunOutcome {

@@ -19,8 +19,8 @@ cargo build --release --locked
 
 To install from that checkout, use `cargo install --locked --path .`.
 Cargo normally installs into `~/.cargo/bin`; that directory must be in PATH.
-The CLI/shared core support Rust 1.85. Release builds use the pinned toolchain
-specified in the repository workflows.
+The CLI requires Rust 1.89. The shared core and native adapters retain Rust 1.85.
+Release builds use the pinned toolchain specified in the repository workflows.
 
 The isolated macOS event adapter uses `objc2-core-services` and
 `objc2-core-foundation` with only the required features enabled. Apple framework

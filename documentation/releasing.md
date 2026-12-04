@@ -2,7 +2,8 @@
 
 Release executables do not require Rust or Python. Rust 1.100.0 builds the
 packages; Python 3.12+ is used only for packaging and terminal checks. The CLI
-and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
+requires Rust 1.89; the shared core and native adapters retain Rust 1.85. The
+desktop requires Rust 1.100.0.
 
 ## CI by stage
 

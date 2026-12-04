@@ -153,12 +153,12 @@ fn extension(filename: &str) -> &str {
     if stem.is_empty() {
         return "";
     }
-    if last.len() <= 4 {
-        if let Some((base, previous)) = stem.rsplit_once('.') {
-            if !base.is_empty() && previous.len() <= 4 {
-                return &filename[base.len()..];
-            }
-        }
+    if last.len() <= 4
+        && let Some((base, previous)) = stem.rsplit_once('.')
+        && !base.is_empty()
+        && previous.len() <= 4
+    {
+        return &filename[base.len()..];
     }
     &filename[stem.len()..]
 }

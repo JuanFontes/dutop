@@ -95,10 +95,10 @@ impl ProgressModel {
                 let allocation = if first { e.allocated } else { 0 };
                 self.view.known_total = self.view.known_total.saturating_add(allocation);
                 let top = self.stack.last().and_then(|(_, name)| name.clone());
-                if let Some(name) = &top {
-                    if let Some(row) = self.directories.get_mut(name) {
-                        row.entry.size = row.entry.size.saturating_add(allocation);
-                    }
+                if let Some(name) = &top
+                    && let Some(row) = self.directories.get_mut(name)
+                {
+                    row.entry.size = row.entry.size.saturating_add(allocation);
                 }
                 if e.parent == Some(0) {
                     let row = ProgressRow {
@@ -144,15 +144,15 @@ impl ProgressModel {
             } => {
                 if self.stack.last().is_some_and(|(n, _)| n == id) {
                     let (_, top) = self.stack.pop().unwrap();
-                    if self.stack.len() == 1 {
-                        if let Some(row) = top.and_then(|n| self.directories.get_mut(&n)) {
-                            row.entry.size = *allocated;
-                            row.state = if *complete {
-                                RowState::Measured
-                            } else {
-                                RowState::Scanning
-                            };
-                        }
+                    if self.stack.len() == 1
+                        && let Some(row) = top.and_then(|n| self.directories.get_mut(&n))
+                    {
+                        row.entry.size = *allocated;
+                        row.state = if *complete {
+                            RowState::Measured
+                        } else {
+                            RowState::Scanning
+                        };
                     }
                 }
                 if *id == 0 {

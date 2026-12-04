@@ -81,8 +81,9 @@ may wait on OS I/O; cancellation is cooperative, not a forced thread kill.
 
 ## Build and test
 
-Install Rust **1.100.0**, the MSVC C++ build tools and Windows SDK. The CLI/core
-retain a Rust 1.85 floor; the graphical package has its own newer toolchain floor.
+Install Rust **1.100.0**, the MSVC C++ build tools and Windows SDK. The shared core
+and native adapters retain a Rust 1.85 floor. The separate macOS/Linux CLI requires
+Rust 1.89; the graphical package has its own newer toolchain floor.
 
 ```powershell
 cargo test --locked -p dutop-core
