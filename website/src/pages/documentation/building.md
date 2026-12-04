@@ -53,9 +53,11 @@ change does not need the entire Rust suite. For code changes, the
 [contributor guide](https://github.com/JuanFontes/dutop/blob/main/CONTRIBUTING.md)
 maps the modules and checks; use `--locked` for builds and tests.
 
-Draft and Dependabot PRs execute no application CI jobs. Other ready PRs run
-lint. Main runs lint and native tests. Release workflows create native packages.
-The website has a separate Pages deployment on main.
+Draft PRs execute no application CI jobs. Ready Dependabot PRs run lint, minimum
+Rust version checks and native tests; other ready PRs run lint. Main runs lint and
+native tests. Release workflows create native packages. Website checks run only
+for related changes; Dependabot website PRs also build and validate the pages.
+Only main and release events deploy the site.
 
 ## Improve this website
 
