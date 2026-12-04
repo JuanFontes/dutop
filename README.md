@@ -57,7 +57,7 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 > **Windows desktop preview.** Choose a root folder, expand its size-ranked tree,
 > and inspect files without opening a terminal. A separate Rust desktop package
 > provides MSI and portable ZIP candidates for x64 and ARM64.
-> [See the design, preview builds and current limits](docs/windows.md).
+> [See the app, preview builds and current limits](docs/windows.md).
 
 <a id="features"></a>
 
@@ -139,9 +139,10 @@ Hidden included · % uses full directory total · symlink targets excluded
 
 **Pick a root. Follow the biggest folders. Find the files behind the number.**
 
-![Windows desktop design concept with expandable folder tree, saved roots and file details](docs/images/dutop-windows-concept.png)
+![dutop running on Windows: light folder explorer, expandable size-ranked tree and selected-folder details](docs/images/dutop-windows.png)
 
-*Selected design concept with illustrative data, not an actual application screenshot.*
+*Actual ARM64 preview running in a Windows UTM VM. Program Files (x86) is the
+root; UTM Guest Tools is selected. The installer creates a **Dutop** desktop shortcut.*
 
 The desktop preview keeps a scanned tree in memory, so expanding subfolders does
 not trigger another traversal. Select a folder to inspect its files, change **Top**
@@ -296,8 +297,16 @@ cargo build --release --locked
 
 Older macOS versions are deployment targets, not separate tested runners. Static
 Linux binaries avoid a glibc dependency; filesystem and kernel compatibility still
-matter. Windows is a separate desktop preview; manual VM validation is pending.
-See the [Windows guide](docs/windows.md) and [release details](docs/releasing.md).
+matter. Windows is a separate desktop preview. Installation, desktop-shortcut
+launch and folder navigation were checked in an ARM64 UTM VM; see the
+[test record and remaining coverage](docs/testing/windows-utm.md).
+
+**Six native build jobs:** macOS, Linux and Windows each run on ARM64 and x64.
+Every pull request and push to `main` runs the matrix. Windows produces MSI/ZIP
+candidates; Linux produces archives and Debian packages; macOS produces archives.
+The four Unix jobs also verify installation through Homebrew.
+See the [CI matrix](docs/releasing.md#ci-by-platform), [Windows guide](docs/windows.md)
+and [release details](docs/releasing.md).
 
 <a id="how-sizes-work"></a>
 

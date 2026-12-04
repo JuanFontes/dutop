@@ -18,12 +18,39 @@ The Windows desktop adds separate MSI and portable ZIP artifacts for
 live in `crates/dutop-desktop`; GUI dependencies never enter the Unix CLI packages.
 Windows builds use Rust 1.100.0 and static MSVC runtime linking. MSI packages are
 per-user and currently unsigned. See [the Windows guide](windows.md) for limits
-and manual validation that remains pending.
+and the [UTM test record](testing/windows-utm.md) for completed manual checks and
+remaining coverage.
 
 macOS has deployment target 13.0; native CI runs on macOS 15, not every older
 macOS version. Linux is statically linked with musl; native CI runs on Ubuntu
 24.04. Static linking avoids a host glibc version dependency, but does not promise
 compatibility with every kernel or filesystem.
+
+## CI by platform
+
+[CI](../.github/workflows/ci.yml) runs on every pull request, every push to `main`,
+and manual dispatch. The six native build jobs run independently; one platform
+failure does not cancel the other builds. Windows uses a
+[reusable workflow](../.github/workflows/windows.yml) that can also be dispatched
+on its own.
+
+| Platform | Architecture | Native runner | Build artifacts | Package verification |
+| --- | --- | --- | --- | --- |
+| macOS | ARM64 | `macos-15` | `.tar.gz` | Archive smoke test; Homebrew install/test/uninstall |
+| macOS | x64 | `macos-15-intel` | `.tar.gz` | Archive smoke test; Homebrew install/test/uninstall |
+| Linux | ARM64 | `ubuntu-24.04-arm` | `.tar.gz`, `.deb` | Static binary; Debian and Homebrew install/test/uninstall |
+| Linux | x64 | `ubuntu-24.04` | `.tar.gz`, `.deb` | Static binary; Debian and Homebrew install/test/uninstall |
+| Windows desktop | ARM64 | `windows-11-arm` | `.msi`, portable `.zip`, `SHA256SUMS` | MSI install; shortcut target; window launch/exit; uninstall cleanup |
+| Windows desktop | x64 | `windows-2025` | `.msi`, portable `.zip`, `SHA256SUMS` | MSI install; shortcut target; window launch/exit; uninstall cleanup |
+
+The matrix also tests the relevant scanner and application code. Separate quality
+and minimum-Rust-version jobs check formatting, Clippy, packaging helpers and CLI
+dependency isolation. The desktop GUI remains outside the Unix CLI dependency graph.
+
+Download preview artifacts from a successful CI run. Building a candidate does
+not publish a stable release. [Draft release](../.github/workflows/release.yml)
+validates the version tag, runs this same CI matrix, verifies all package checksums
+and assembles the release assets; publishing the draft is a separate action.
 
 ## Validate a candidate
 
