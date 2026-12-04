@@ -9,7 +9,7 @@ and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
 | Stage | Jobs | Distribution artifacts |
 | --- | --- | --- |
 | Draft pull request | None; jobs are skipped before allocating a runner | None |
-| Dependabot pull request | None; jobs are skipped before allocating a runner | None |
+| Ready Dependabot pull request | Lint, minimum Rust version and native tests | None |
 | Other ready pull request | Formatting, Clippy and CLI dependency isolation | None |
 | Push to `main` | Lint, minimum Rust version and native tests | None |
 | Release | Native package builds, install checks and release assembly | Archives, Debian packages, MSI/ZIP and checksums |
@@ -17,21 +17,23 @@ and shared core support Rust 1.85; the desktop requires Rust 1.100.0.
 [CI](../.github/workflows/ci.yml) handles `opened`, `synchronize`, `reopened`,
 `ready_for_review` and `converted_to_draft`. Returning a PR to draft cancels an
 older run for that PR. GitHub can retain a workflow record with skipped jobs;
-no draft job executes. Only pushes to `main` run the native test matrix.
-Dependabot PRs are identified by their author, so maintainer-triggered runs also
-skip their CI jobs. The Dependabot update service runs separately to check
+no draft job executes. Pushes to `main` and ready Dependabot PRs run the native test matrix.
+Dependabot PRs are identified by their author, so maintainer-triggered runs keep
+the same checks. The Dependabot update service runs separately to check
 dependencies and open PRs; merging an update runs the usual main-branch checks.
 
 The reusable [Windows workflow](../.github/workflows/windows.yml) runs tests on
-main and packaging only when called by [release packages](../.github/workflows/packages.yml).
+main and ready Dependabot PRs, and packaging only when called by [release packages](../.github/workflows/packages.yml).
 It has no independent dispatch trigger. Tests may compile local binaries, but
 main creates no distribution packages and uploads no artifacts.
 
-The [website workflow](../.github/workflows/pages.yml) is separate: on every push
-to main or a published release it validates the static site and deploys GitHub Pages. Its
-temporary Pages artifact contains only website files, never native application
-packages. It reads the latest published stable version for download links.
-Ready human-authored PRs check website formatting without building or deploying it.
+The [website workflow](../.github/workflows/pages.yml) is separate and path-filtered:
+changes to website sources, public guide/image inputs, `Cargo.toml` or the Pages
+workflow trigger it. Ready PRs check formatting; Dependabot PRs also build and
+validate the pages. PRs never upload Pages artifacts or deploy. Matching pushes
+to main, published releases and manual dispatches on main build and deploy the
+site. Its temporary Pages artifact contains only website files, never native
+application packages. Download links use the latest published stable version.
 
 ## Native targets and artifacts
 

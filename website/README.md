@@ -47,14 +47,16 @@ authored sources; generated guides are excluded.
 
 ## Deployment
 
-`.github/workflows/pages.yml` builds and deploys only from main, a published
-release event or a manual dispatch on main. It reads the latest published stable
+`.github/workflows/pages.yml` runs for changes to website sources, public
+guide/image inputs, `Cargo.toml` and the workflow itself. Ready PRs check formatting;
+Dependabot PRs also build and validate the generated pages. It deploys only from
+main, a published release event or a manual dispatch on main. It reads the latest published stable
 release for versioned download links. Local builds default to the root Cargo
 version; set `DUTOP_RELEASE_VERSION` to preview another published stable version.
 
 GitHub Pages must use the **GitHub Actions** source. The workflow uploads only
 `website/dist` as a temporary Pages artifact. Native application artifacts remain
-exclusive to the release workflow. PRs do not build or deploy Pages: ordinary
-ready PRs run website formatting, while draft and Dependabot PRs skip CI jobs.
+exclusive to the release workflow. PRs never upload Pages artifacts or deploy.
+Draft PRs skip all CI jobs.
 
 `public/THIRD-PARTY-NOTICES.txt` retains the fonts' and icons' license notices.
