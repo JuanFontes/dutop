@@ -31,8 +31,13 @@ The [website workflow](../.github/workflows/pages.yml) is separate and path-filt
 changes to website sources, public guide/image inputs, `Cargo.toml` or the Pages
 workflow trigger it. Ready PRs check formatting; Dependabot PRs also build and
 validate the pages. PRs never upload Pages artifacts or deploy. Matching pushes
-to main, published releases and manual dispatches on main build and deploy the
-site. Its temporary Pages artifact contains only website files, never native
+to main and manual dispatches on main build and deploy the site. A published
+release dispatches this same workflow on main, so the deployment uses a branch
+reference instead of a tag. The `github-pages` environment should allow main;
+release tags do not need deployment permission. This avoids the
+[Pages deployment issue](https://github.com/actions/deploy-pages/issues/383)
+where a successful tag deployment can leave an older site visible for the same
+commit. Its temporary artifact contains only website files, never native
 application packages. Download links use the latest published stable version.
 
 ## Native targets and artifacts
