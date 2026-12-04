@@ -1,29 +1,27 @@
-**dutop 0.2.0 adds saved observations and incremental refresh.**
+**dutop 0.3.0 brings a native folder explorer to Windows.**
 
-- Save complete directory trees and reuse them for the same directory or a
-  subfolder, independently of the selected top count.
-- Use `--cached` for immediate saved output, `--refresh` for a full scan, and
-  `--no-cache` to bypass storage. Inspect or remove observations with
-  `--cache-info` and `--cache-clear`.
-- Preview saved rows and scan progress in terminals, then leave one final report.
-  Piped output remains plain and terminal updates respect cancellation and resize.
-- Reconcile changed subtrees on supported macOS volumes using persistent FSEvents
-  history. Missing or uncertain history falls back to scanning; Linux uses full
-  scans. No background service is installed or kept running.
-- Keep cache storage private and bounded. Partial scans, cancellation and cache
-  write failures preserve the previous complete observation. SQLite is bundled;
-  installed packages need neither Python nor a separate database.
+Choose a root folder, expand the largest folders and inspect the files behind
+their totals. The Windows application has a light interface, saved root folders,
+Top 1–99, background scanning, cancellation and a per-user MSI installer that
+creates a **Dutop** desktop shortcut. A portable ZIP is also available.
 
-### Performance and freshness
+![dutop on Windows](https://raw.githubusercontent.com/JuanFontes/dutop/v0.3.0/documentation/images/dutop-windows.png)
 
-`--cached` skips revalidation and can show stale data. In one 12,880-file macOS
-fixture it took about **10 ms**, compared with **68 ms without cache**. Automatic
-validation traversed fewer entries but was slower in that fixture because of
-event replay and index updates. This release does **not** promise that automatic
-mode is faster than a full scan. See the
-[measurements and limitations](https://github.com/JuanFontes/dutop/blob/v0.2.0/docs/cache-d2-verification.md).
+### Downloads
 
-### Install or upgrade
+- **Windows:** ARM64 and x64 MSI installers and portable ZIPs. Use ARM64 for
+  Windows on Apple Silicon UTM and x64 for Intel/AMD Windows.
+- **macOS:** Apple Silicon and Intel native archives, targeting macOS 13+.
+- **Linux:** ARM64 and x64 static musl archives and Debian packages.
+- **Integrity:** verify manual downloads against the included `SHA256SUMS`.
+
+Windows installers are unsigned. The Windows desktop remains a preview: its
+scanned tree stays in memory and is refreshed explicitly with Rescan. Persistent cache remains available in the
+macOS/Linux CLI, with incremental refresh on supported macOS volumes. Linux
+revalidates with a full scan. This release does not add those cache modes to Windows. GUI dependencies stay
+out of CLI, Debian and Homebrew packages.
+
+### Install or upgrade the CLI
 
 ```sh
 brew update
@@ -32,10 +30,15 @@ brew upgrade dutop                # Existing installation
 dutop --version
 ```
 
-Native macOS and Linux archives are available for ARM64 and x86_64, plus Debian
-packages for ARM64 and AMD64. Verify manual downloads against `SHA256SUMS`.
-For Debian, use `sudo apt install ./dutop_0.2.0_amd64.deb` (or the `arm64` package).
+For Debian: `sudo apt install ./dutop_0.3.0_amd64.deb`, or select the ARM64 package.
+Windows users can run the matching MSI or extract the portable ZIP.
 
-macOS binaries target macOS 13+ and are tested on macOS 15. Linux binaries are
-statically linked with musl and tested on Ubuntu 24.04. Windows is not supported.
-Allocated disk space does not guarantee the space freed by deletion.
+### CI and packaging
+
+Draft PRs execute no jobs. Ready PRs run lint only. Main runs lint and native
+tests; only the release workflow creates distribution packages. Release jobs
+verify native packages, Windows desktop shortcuts, and installation/removal.
+
+Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.0/documentation/windows.md)
+and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.0/documentation/cache.md).
+Allocated disk space is not a guarantee of bytes freed by deletion.

@@ -29,4 +29,5 @@ dependency, update its notices deliberately; missing notices fail packaging.
 
 The existing CLI archive/Debian/Homebrew artifact set remains independent.
 The release workflow verifies Windows artifacts separately and appends their
-checksums to the release bundle only after both architectures pass CI.
+checksums to the release bundle only after both native installer checks pass.
+Main CI runs tests; installer generation and uploads occur only during releases.

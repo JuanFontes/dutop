@@ -28,10 +28,10 @@ platform support or dependencies before investing in a large implementation.
 ## Set up a checkout
 
 Fork and clone the repository, then create a branch for your change. Development
-currently happens on `dev`; base contributions on that branch for ongoing development.
+targets `main`; base contributions on that branch.
 
 ```sh
-git switch dev
+git switch main
 git switch -c feat/short-description
 cargo run --locked -- --help
 ```
@@ -136,14 +136,14 @@ Run `cargo fmt` to apply formatting. If you change dependencies, review the
 Use `cargo run --locked --manifest-path crates/dutop-desktop/Cargo.toml` on Windows. A plain `cargo build`
 continues to select only the CLI; do not make desktop dependencies mandatory for
 that package. Run `python3 scripts/check_cli_dependencies.py` after changing the
-workspace dependency graph. See [the Windows guide](docs/windows.md) for toolchains,
+workspace dependency graph. See [the Windows guide](documentation/windows.md) for toolchains,
 MSI generation, architecture selection and manual UI checks.
 
 Keep filesystem access in the worker/core, never inside UI rendering. Preserve
 explicit partial/error states, cancellation and selection after a completed scan.
 New native Windows operations belong in `crates/windows-fs`; the core and desktop
-crates forbid unsafe Rust. The design reference is a concept, so do not present it
-as evidence that a build was visually tested. Capture the actual Windows window.
+crates forbid unsafe Rust. Include screenshots of the actual application when
+changing its interface; keep personal paths and private data out of examples.
 
 ### Terminal behavior
 
@@ -177,7 +177,7 @@ Keep test caches isolated with a temporary `HOME` and `XDG_CACHE_HOME` for child
 commands, or an explicit `CacheConfig` in Rust tests. Use `--no-cache` for a fresh
 accounting baseline. Do not clear a contributor's real cache. Performance reports
 must distinguish a saved observation from a revalidated result; see the
-[cache guide](docs/cache.md).
+[cache guide](documentation/cache.md).
 
 ### Packaging and release changes
 
@@ -186,8 +186,8 @@ logic, then exercise the actual changed package with `tests/package_smoke.py`.
 Review workflow changes with actionlint. A compatibility or release change needs
 native CI evidence for the affected targets; local emulation is not that evidence.
 
-See [releasing.md](docs/releasing.md) for native targets, Docker builds, license
-notices, draft releases and tap maintenance. The CI matrix checks install and
+See [releasing.md](documentation/releasing.md) for native targets, Docker builds, license
+notices, draft releases and tap maintenance. Release jobs check install and
 uninstall in disposable runners. Do not run those uninstall steps against a
 contributor's working installation without intending to remove it.
 
@@ -219,7 +219,7 @@ behavior need a concrete reason and checks for the affected paths.
 
 ## Open a focused pull request
 
-Target `dev` for ongoing development. Describe:
+Target `main`. Describe:
 
 1. The problem and a concrete before/after example.
 2. The resulting behavior and any compatibility or accounting impact.
@@ -230,8 +230,14 @@ Include wide and narrow output examples for visual changes. Use sample data so
 reviewers can reproduce the result. Update help or documentation when users need
 to learn new behavior, and keep unrelated refactors separate.
 
-Pull requests run CI; pushes to `main` run it again for the integrated commit.
-This avoids duplicate push jobs on development branches.
+Draft pull requests execute no jobs. Mark a PR ready for review to run formatting,
+Clippy and dependency-isolation lint. Pushes to `main` run lint and native tests.
+Distribution builds, package checks and artifact uploads run only during releases.
+Returning a PR to draft cancels its older lint run; GitHub can retain a record
+with skipped jobs, but no draft runner executes.
+
+Public application documentation belongs in `documentation/`. Do not commit
+private plans, discussion notes, internal decisions or local verification reports.
 
 Keep automatic checks enabled for commits pushed to `main`. Do not put skip-CI
 markers in their commit messages; a manually dispatched run is not a substitute

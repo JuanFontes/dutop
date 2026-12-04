@@ -1,14 +1,18 @@
 name: Windows desktop
 on:
-  workflow_dispatch:
   workflow_call:
+    inputs:
+      packages:
+        description: Build and verify release installers instead of running main-branch tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   windows:
-    name: Windows desktop (${{ matrix.arch }})
+    name: Windows ${{ inputs.packages && 'packages' || 'tests' }} (${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     strategy:
@@ -46,22 +50,31 @@ jobs:
           key: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-${{ github.sha }}
           restore-keys: windows-rust-1.100-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'crates/dutop-desktop/Cargo.lock') }}-
       - name: Test native allocation and snapshot navigation
+        if: ${{ !inputs.packages }}
         run: cargo test --locked -p dutop-core --target $env:TARGET
       - name: Test background scanning and preferences
+        if: ${{ !inputs.packages }}
         run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features --target $env:TARGET
       - name: Check Windows adapter and desktop
+        if: ${{ !inputs.packages }}
         run: cargo clippy --locked --manifest-path crates/dutop-desktop/Cargo.toml --all-targets --target $env:TARGET -- -D warnings
       - name: Check isolated Windows FFI
+        if: ${{ !inputs.packages }}
         run: cargo clippy --locked -p dutop-windows-fs --target $env:TARGET -- -D warnings
       - name: Check GUI layout at the minimum window size
+        if: ${{ !inputs.packages }}
         run: cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --lib ui::tests --target $env:TARGET
       - name: Build standalone desktop executable
+        if: inputs.packages
         run: cargo build --locked --release --manifest-path crates/dutop-desktop/Cargo.toml --target $env:TARGET
       - name: Generate MSI, portable ZIP, and checksums
+        if: inputs.packages
         run: ./scripts/windows_package.ps1 -Target $env:TARGET
       - name: Install, launch, and uninstall MSI
+        if: inputs.packages
         run: ./tests/windows_installer.ps1 -Msi (Get-ChildItem dist/windows/*.msi).FullName
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: inputs.packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-desktop-${{ matrix.arch }}
           path: |
@@ -70,7 +83,7 @@ jobs:
             dist/windows/SHA256SUMS
           if-no-files-found: error
       - name: Upload installer diagnostics on failure
-        if: failure()
+        if: failure() && inputs.packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-diagnostics-${{ matrix.arch }}

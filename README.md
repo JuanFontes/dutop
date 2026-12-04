@@ -12,11 +12,11 @@ Two ranked panels. A complete total. Back to your shell.</p>
   <a href="https://github.com/JuanFontes/homebrew-tap"><img src="https://img.shields.io/badge/Homebrew-Install-FBB040?style=for-the-badge&amp;logo=homebrew&amp;logoColor=black" alt="Install with Homebrew"></a>
   <a href="#platform-support"><img src="https://img.shields.io/badge/macOS_%26_Linux-ARM64_%7C_x86__64-526D82?style=for-the-badge" alt="macOS and Linux on ARM64 and x86_64"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Debian-Packages-A81D33?style=for-the-badge&amp;logo=debian&amp;logoColor=white" alt="Debian packages"></a>
-  <a href="docs/windows.md"><img src="https://img.shields.io/badge/Windows-Desktop_Preview-CC9568?style=for-the-badge" alt="Windows desktop development preview"></a>
+  <a href="documentation/windows.md"><img src="https://img.shields.io/badge/Windows-Desktop_Preview-CC9568?style=for-the-badge" alt="Windows desktop development preview"></a>
 </p>
 
 <p>
-  <a href="https://github.com/JuanFontes/dutop/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/dutop/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="Build and package CI on main"></a>
+  <a href="https://github.com/JuanFontes/dutop/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/JuanFontes/dutop/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;logo=githubactions&amp;logoColor=white" alt="Lint and native tests on main"></a>
   <a href="https://github.com/JuanFontes/dutop/releases/latest"><img src="https://img.shields.io/github/v/release/JuanFontes/dutop?style=flat-square&amp;label=Release&amp;color=0F766E" alt="Latest stable release"></a>
   <a href="#usage"><img src="https://img.shields.io/badge/Top-1%E2%80%9399-0F766E?style=flat-square" alt="Show 1 to 99 entries per panel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0F766E?style=flat-square" alt="MIT license"></a>
@@ -46,18 +46,18 @@ at the level where you are working.
 `du` process, or a Rust toolchain. It prints a report and exits: scanning is
 read-only, and `Ctrl+C` cancels it. No background service is started.
 
-> **New in 0.2.0: cached observations.** Reopen a saved report with `--cached`,
+> **Saved observations, since 0.2.0.** Reopen a saved report with `--cached`,
 > including a subfolder from a parent scan. Default mode previews saved rows while
 > checking the filesystem. macOS can reconcile changes from event history;
-> Linux uses a fresh scan. [Explore cache controls](docs/cache.md).
+> Linux uses a fresh scan. [Explore cache controls](documentation/cache.md).
 
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
 
-> **Windows desktop preview.** Choose a root folder, expand its size-ranked tree,
+> **New in 0.3.0: Windows desktop preview.** Choose a root folder, expand its size-ranked tree,
 > and inspect files without opening a terminal. A separate Rust desktop package
-> provides MSI and portable ZIP candidates for x64 and ARM64.
-> [See the app, preview builds and current limits](docs/windows.md).
+> provides MSI installers and portable ZIPs for x64 and ARM64.
+> [See the app, preview builds and current limits](documentation/windows.md).
 
 <a id="features"></a>
 
@@ -107,7 +107,7 @@ for a compact report or `--top 99` to see more. The complete total stays the sam
 dutop --top 4
 ```
 
-![Actual dutop output with separate top-four folder and file panels, heat colors, percentages and a complete total](docs/images/dutop-preview.png)
+![Actual dutop output with separate top-four folder and file panels, heat colors, percentages and a complete total](documentation/images/dutop-preview.png)
 
 Rendered from actual `dutop 0.1.0` output on macOS using a sample directory.
 Only the path is shortened. Allocations can differ by filesystem.
@@ -139,7 +139,7 @@ Hidden included · % uses full directory total · symlink targets excluded
 
 **Pick a root. Follow the biggest folders. Find the files behind the number.**
 
-![dutop running on Windows: light folder explorer, expandable size-ranked tree and selected-folder details](docs/images/dutop-windows.png)
+![dutop running on Windows: light folder explorer, expandable size-ranked tree and selected-folder details](documentation/images/dutop-windows.png)
 
 *Actual ARM64 preview running in a Windows UTM VM. Program Files (x86) is the
 root; UTM Guest Tools is selected. The installer creates a **Dutop** desktop shortcut.*
@@ -150,8 +150,8 @@ from 1 to 99, or **Rescan** to refresh the observation. Any folder works, with o
 without Git. Saved root shortcuts persist; Windows scan snapshots currently do not.
 
 **Separate download, shared scanner.** GUI dependencies are kept out of Homebrew,
-Debian and macOS/Linux CLI binaries. Windows installers are development artifacts,
-not assets in the existing 0.2.0 release. [Windows guide →](docs/windows.md)
+Debian and macOS/Linux CLI binaries. Windows MSI and ZIP packages are
+available starting with 0.3.0. [Windows guide →](documentation/windows.md)
 
 <a id="usage"></a>
 
@@ -193,13 +193,12 @@ and four files. It changes how many entries are displayed, not how much is scann
 
 Default mode validates the saved tree using supported macOS event history,
 with full scans on Linux and whenever history is insufficient. A cache hit alone
-is not proof that files are unchanged. See [cache behavior and examples](docs/cache.md)
+is not proof that files are unchanged. See [cache behavior and examples](documentation/cache.md)
 for progressive rows, descendant reuse, size limits and failure handling.
 
-`--cached` is the fastest reuse path, but its results can be stale. Automatic
-validation is not always faster than scanning: in our measured fixture, event
-replay and index updates cost more time than the traversal they avoided.
-[See the measurements](docs/cache-d2-verification.md#measured-behavior).
+`--cached` skips revalidation, so its results can be stale. Automatic validation
+is not always faster than scanning: event replay and index updates also have a
+cost. See the [incremental refresh limits](documentation/cache.md#incremental-refresh).
 
 <a id="read-the-report"></a>
 
@@ -232,7 +231,7 @@ Colors are disabled when stdout is piped, when `NO_COLOR` is set, or when
 
 ## 📦 More ways to install
 
-**[Download native archives, Debian packages, and SHA256SUMS →](https://github.com/JuanFontes/dutop/releases/latest)**
+**[Download native archives, Debian packages, Windows installers and SHA256SUMS →](https://github.com/JuanFontes/dutop/releases/latest)**
 
 Prefer Homebrew? The [quick start](#quick-start) covers installation, upgrades and removal.
 
@@ -243,7 +242,7 @@ Download the `.deb` for your architecture from
 `arm64` for ARM. Verify it against the release's `SHA256SUMS`, then install:
 
 ```sh
-sudo apt install ./dutop_0.2.0_amd64.deb
+sudo apt install ./dutop_0.3.0_amd64.deb
 dutop --help
 ```
 
@@ -257,10 +256,10 @@ matching archive and `SHA256SUMS`, verify the selected file, then extract it.
 For example, on an Apple Silicon Mac:
 
 ```sh
-shasum -a 256 dutop-0.2.0-aarch64-apple-darwin.tar.gz
+shasum -a 256 dutop-0.3.0-aarch64-apple-darwin.tar.gz
 # Compare the result with its line in SHA256SUMS before extracting.
-tar -xzf dutop-0.2.0-aarch64-apple-darwin.tar.gz
-./dutop-0.2.0-aarch64-apple-darwin/dutop --help
+tar -xzf dutop-0.3.0-aarch64-apple-darwin.tar.gz
+./dutop-0.3.0-aarch64-apple-darwin/dutop --help
 ```
 
 Keep the accompanying license notices when redistributing a binary.
@@ -298,15 +297,13 @@ cargo build --release --locked
 Older macOS versions are deployment targets, not separate tested runners. Static
 Linux binaries avoid a glibc dependency; filesystem and kernel compatibility still
 matter. Windows is a separate desktop preview. Installation, desktop-shortcut
-launch and folder navigation were checked in an ARM64 UTM VM; see the
-[test record and remaining coverage](docs/testing/windows-utm.md).
+launch and folder navigation have been checked in an ARM64 UTM VM. See the
+[Windows guide](documentation/windows.md) for compatibility and current limits.
 
-**Six native build jobs:** macOS, Linux and Windows each run on ARM64 and x64.
-Every pull request and push to `main` runs the matrix. Windows produces MSI/ZIP
-candidates; Linux produces archives and Debian packages; macOS produces archives.
-The four Unix jobs also verify installation through Homebrew.
-See the [CI matrix](docs/releasing.md#ci-by-platform), [Windows guide](docs/windows.md)
-and [release details](docs/releasing.md).
+**CI follows the development stage:** draft PRs execute no jobs; ready PRs run
+lint only; main runs lint and native tests for all six target combinations.
+Only releases generate packages and run installer/Homebrew checks.
+See the [CI and release guide](documentation/releasing.md#ci-by-stage).
 
 <a id="how-sizes-work"></a>
 
@@ -358,9 +355,9 @@ Reports go to stdout; terminal progress and errors go to stderr.
 | Commands, options and examples | [Everyday usage](#usage) · `dutop --help` |
 | Totals, colors and partial scans | [Read the report](#read-the-report) · [Size accounting](#how-sizes-work) · [Exit codes](#exit-codes) |
 | Native packages and compatibility | [Install](#install) · [Platform support](#platform-support) |
-| Saved reports, refresh modes and cache cleanup | [Cache guide](docs/cache.md) |
+| Saved reports, refresh modes and cache cleanup | [Cache guide](documentation/cache.md) |
 | Development setup and focused tests | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Docker builds, checksums and tap maintenance | [Release guide](docs/releasing.md) |
+| Docker builds, checksums and tap maintenance | [Release guide](documentation/releasing.md) |
 | Bundled dependency attribution | [Packaging notices](packaging/README.md) · Each release's `licenses/` directory |
 
 Docker is an optional tool for **building Linux packages**. You do not need it to
@@ -377,6 +374,7 @@ run `dutop`, and there is no container service to keep running.
 - [x] Versioned binaries and checksums.
 - [x] Debian packages and a Homebrew tap.
 - [x] Persistent observations, descendant reuse and bounded macOS incremental refresh.
+- [x] Windows desktop explorer, MSI installers and portable ZIPs for x64 and ARM64.
 
 <a id="contributing"></a>
 
