@@ -1,27 +1,26 @@
-**dutop 0.3.0 brings a native folder explorer to Windows.**
+**dutop 0.3.1 updates the native platform dependencies while preserving existing scans and cache behavior.**
 
-Choose a root folder, expand the largest folders and inspect the files behind
-their totals. The Windows application has a light interface, saved root folders,
-Top 1–99, background scanning, cancellation and a per-user MSI installer that
-creates a **Dutop** desktop shortcut. A portable ZIP is also available.
+### What changed
 
-![dutop on Windows](https://raw.githubusercontent.com/JuanFontes/dutop/v0.3.0/documentation/images/dutop-windows.png)
+- **macOS:** replaced the deprecated `fsevent-sys` crate with maintained
+  `objc2-core-services` and `objc2-core-foundation` bindings. Saved volume UUIDs,
+  event cursors, cancellation and conservative full-scan fallbacks are preserved.
+- **Windows:** updated the isolated filesystem adapter for `windows-sys` 0.101.
+  ARM64 and x64 MSI installers and portable ZIPs remain separate from CLI packages.
+- **Native dependencies:** updated signal handling and compatible Rust dependencies.
+  The CLI and shared core still support Rust 1.85; the desktop requires Rust 1.100.
+- **Documentation:** the [dutop website](https://juanfontes.github.io/dutop/)
+  includes installation, examples, CLI reference, cache behavior and Windows guides.
+- **CI:** ready Dependabot PRs run lint, minimum-Rust checks and native tests;
+  other ready PRs run lint. Draft PRs execute no jobs. Main runs lint and native
+  tests, website checks are scoped to their inputs, and only releases create
+  application distribution packages.
 
-### Downloads
+### Upgrade
 
-- **Windows:** ARM64 and x64 MSI installers and portable ZIPs. Use ARM64 for
-  Windows on Apple Silicon UTM and x64 for Intel/AMD Windows.
-- **macOS:** Apple Silicon and Intel native archives, targeting macOS 13+.
-- **Linux:** ARM64 and x64 static musl archives and Debian packages.
-- **Integrity:** verify manual downloads against the included `SHA256SUMS`.
-
-Windows installers are unsigned. The Windows desktop remains a preview: its
-scanned tree stays in memory and is refreshed explicitly with Rescan. Persistent cache remains available in the
-macOS/Linux CLI, with incremental refresh on supported macOS volumes. Linux
-revalidates with a full scan. This release does not add those cache modes to Windows. GUI dependencies stay
-out of CLI, Debian and Homebrew packages.
-
-### Install or upgrade the CLI
+Existing 0.3.0 cache observations and macOS event cursors remain compatible.
+There is no need to clear the cache. Default mode still validates filesystem
+history before reuse; `--cached` remains an explicit, potentially stale read.
 
 ```sh
 brew update
@@ -30,15 +29,21 @@ brew upgrade dutop                # Existing installation
 dutop --version
 ```
 
-For Debian: `sudo apt install ./dutop_0.3.0_amd64.deb`, or select the ARM64 package.
-Windows users can run the matching MSI or extract the portable ZIP.
+For Debian, use `sudo apt install ./dutop_0.3.1_amd64.deb`, or select the ARM64
+package. Windows users can run the matching MSI or extract the portable ZIP.
+Verify manual downloads against the attached `SHA256SUMS`.
 
-### CI and packaging
+### Platforms and limits
 
-Draft PRs execute no jobs. Ready PRs run lint only. Main runs lint and native
-tests; only the release workflow creates distribution packages. Release jobs
-verify native packages, Windows desktop shortcuts, and installation/removal.
+- **macOS:** Apple Silicon and Intel archives; macOS 13+ deployment target.
+- **Linux:** ARM64 and x64 static musl archives and Debian packages.
+- **Windows:** ARM64 and x64 installers and portable ZIPs. Installers remain
+  unsigned, and the desktop remains a preview with an in-memory scan tree.
 
-Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.0/documentation/windows.md)
-and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.0/documentation/cache.md).
+Linux revalidates with a full scan. Incremental refresh requires supported macOS
+event history. Windows does not gain persistent scan caching in this release.
+GUI and Apple framework dependencies remain isolated to their own platforms.
 Allocated disk space is not a guarantee of bytes freed by deletion.
+
+Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.1/documentation/windows.md)
+and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.1/documentation/cache.md).

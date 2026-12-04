@@ -56,7 +56,12 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
 
-> **New in 0.3.0: Windows desktop preview.** Choose a root folder, expand its size-ranked tree,
+> **New in 0.3.1: maintained macOS event bindings.** Incremental refresh keeps
+> compatibility with existing saved observations and event cursors. No cache reset
+> is needed. This maintenance release also updates native dependencies.
+> [Read the release notes](documentation/release-notes.md).
+
+> **Windows desktop preview, since 0.3.0.** Choose a root folder, expand its size-ranked tree,
 > and inspect files without opening a terminal. A separate Rust desktop package
 > provides MSI installers and portable ZIPs for x64 and ARM64.
 > [See the app, preview builds and current limits](documentation/windows.md).
@@ -244,7 +249,7 @@ Download the `.deb` for your architecture from
 `arm64` for ARM. Verify it against the release's `SHA256SUMS`, then install:
 
 ```sh
-sudo apt install ./dutop_0.3.0_amd64.deb
+sudo apt install ./dutop_0.3.1_amd64.deb
 dutop --help
 ```
 
@@ -258,10 +263,10 @@ matching archive and `SHA256SUMS`, verify the selected file, then extract it.
 For example, on an Apple Silicon Mac:
 
 ```sh
-shasum -a 256 dutop-0.3.0-aarch64-apple-darwin.tar.gz
+shasum -a 256 dutop-0.3.1-aarch64-apple-darwin.tar.gz
 # Compare the result with its line in SHA256SUMS before extracting.
-tar -xzf dutop-0.3.0-aarch64-apple-darwin.tar.gz
-./dutop-0.3.0-aarch64-apple-darwin/dutop --help
+tar -xzf dutop-0.3.1-aarch64-apple-darwin.tar.gz
+./dutop-0.3.1-aarch64-apple-darwin/dutop --help
 ```
 
 Keep the accompanying license notices when redistributing a binary.
