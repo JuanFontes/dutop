@@ -62,7 +62,7 @@ pub fn info(file: &File) -> io::Result<Info> {
         (basic, standard, identity)
     };
     let reparse = basic.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
-    let directory = standard.Directory && !reparse;
+    let directory = standard.Directory != 0 && !reparse;
     let mut allocated = standard.AllocationSize;
     if !directory
         && !reparse
