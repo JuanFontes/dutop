@@ -85,6 +85,12 @@ Install Rust **1.100.0**, the MSVC C++ build tools and Windows SDK. The shared c
 and native adapters retain a Rust 1.85 floor. The separate macOS/Linux CLI requires
 Rust 1.89; the graphical package has its own newer toolchain floor.
 
+Update the graphics dependencies together: `eframe`/`egui` 0.38 uses
+`egui-phosphor` 0.15 and `wgpu` 30. The direct Windows `wgpu` dependency enables
+DX12 on the same major version used by `eframe`; a separate major can introduce
+incompatible renderer and Windows types. Check both Windows architectures and
+refresh the bundled notices when changing this set.
+
 ```powershell
 cargo test --locked -p dutop-core
 cargo test --locked --manifest-path crates/dutop-desktop/Cargo.toml --no-default-features

@@ -68,11 +68,11 @@ impl Desktop {
         }
     }
 
-    fn sidebar(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("saved-folders")
-            .exact_width(204.0)
+    fn sidebar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::left("saved-folders")
+            .exact_size(204.0)
             .frame(egui::Frame::new().fill(SIDE).inner_margin(16))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(icons::FOLDER).size(25.0).color(AMBER));
@@ -108,7 +108,7 @@ impl Desktop {
                         .context_menu(|ui| {
                             if ui.button("Remove from saved folders").clicked() {
                                 forget = Some(i);
-                                ui.close_menu();
+                                ui.close();
                             }
                         });
                 }
@@ -188,13 +188,14 @@ impl Desktop {
 }
 
 impl eframe::App for Desktop {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        self.render(ctx);
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        self.render(ui);
     }
 }
 
 impl Desktop {
-    fn render(&mut self, ctx: &egui::Context) {
+    fn render(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx();
         if self.controller.poll() {
             self.expanded.clear();
             if let Some(tree) = &self.controller.snapshot {
@@ -206,15 +207,16 @@ impl Desktop {
             ctx.request_repaint_after(Duration::from_millis(120));
         }
         if !self.controller.busy() {
-            let dropped = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone()));
+            let dropped =
+                ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf()));
             if let Some(path) = dropped {
                 self.start(path);
             }
         }
-        self.sidebar(ctx);
+        self.sidebar(ui);
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(BG).inner_margin(22))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 self.toolbar(ui);
                 if let Some(error) = &self.controller.error {
                     ui.label(RichText::new(error).color(Color32::from_rgb(242, 145, 127)));
@@ -729,7 +731,7 @@ fn configure_context(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
     // Use a complete light style even when the OS sends a dark-theme event.
     ctx.set_theme(egui::Theme::Light);
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.style_of(egui::Theme::Light)).clone();
     style.visuals = egui::Visuals::light();
     style.visuals.panel_fill = BG;
     style.visuals.window_fill = BG;
@@ -761,7 +763,7 @@ fn configure_context(ctx: &egui::Context) {
     style
         .text_styles
         .insert(egui::TextStyle::Heading, egui::FontId::proportional(19.0));
-    ctx.set_style(style);
+    ctx.set_style_of(egui::Theme::Light, style);
 }
 
 #[cfg(test)]
@@ -774,13 +776,13 @@ mod tests {
         configure_context(&ctx);
         // Native integrations deliver the OS theme after app creation and on changes.
         for system_theme in [egui::Theme::Light, egui::Theme::Dark, egui::Theme::Light] {
-            let _ = ctx.run(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     system_theme: Some(system_theme),
                     ..Default::default()
                 },
-                |ctx| {
-                    egui::CentralPanel::default().show(ctx, |ui| {
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
                         assert_eq!(ui.visuals().text_color(), TEXT);
                         assert_eq!(ui.visuals().panel_fill, BG);
                         assert_eq!(ui.visuals().selection.bg_fill, SELECTED);
@@ -788,6 +790,7 @@ mod tests {
                     });
                 },
             );
+            output.textures_delta.clear();
         }
     }
 
@@ -801,7 +804,7 @@ mod tests {
             Snapshot::scan(root.path(), &std::sync::atomic::AtomicBool::new(false)).unwrap();
         let ctx = egui::Context::default();
         configure_context(&ctx);
-        let output = ctx.run(
+        let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -809,12 +812,13 @@ mod tests {
                 )),
                 ..Default::default()
             },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
                     folder_tree(ui, &snapshot, &mut 0, &mut HashSet::new(), 10);
                 });
             },
         );
+        output.textures_delta.clear();
         let position = |name| {
             output
                 .shapes
@@ -859,15 +863,15 @@ mod tests {
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(920.0, 620.0));
         let mut shapes = vec![];
         for _ in 0..3 {
-            shapes = ctx
-                .run(
-                    egui::RawInput {
-                        screen_rect: Some(screen),
-                        ..Default::default()
-                    },
-                    |ctx| app.render(ctx),
-                )
-                .shapes;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen),
+                    ..Default::default()
+                },
+                |ui| app.render(ui),
+            );
+            output.textures_delta.clear();
+            shapes = output.shapes;
         }
         let title = shapes
             .iter()
