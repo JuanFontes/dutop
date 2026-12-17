@@ -33,7 +33,7 @@ tempfile = "3.27.0"
 
 [target.'cfg(windows)'.dependencies]
 # Enable DX12 on the same wgpu major used by eframe/egui-wgpu.
-wgpu = { version = "30", default-features = false, features = ["dx12"], optional = true }
+wgpu = { version = "31", default-features = false, features = ["dx12"], optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"
