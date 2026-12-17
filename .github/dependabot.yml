@@ -30,6 +30,11 @@ updates:
       time: "09:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      # eframe 0.38 uses wgpu 30. Remove this when upgrading the compatible stack.
+      # Semver update-type ignores keep security updates eligible.
+      - dependency-name: wgpu
+        update-types: ["version-update:semver-major"]
     groups:
       rust-minor-patch:
         applies-to: version-updates
