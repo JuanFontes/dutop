@@ -22,6 +22,8 @@ no draft job executes. Pushes to `main` and ready Dependabot PRs run the native 
 Dependabot PRs are identified by their author, so maintainer-triggered runs keep
 the same checks. The Dependabot update service runs separately to check
 dependencies and open PRs; merging an update runs the usual main-branch checks.
+Each main commit has its own concurrency group, so consecutive merges retain
+their checks. New PR runs still replace outdated runs for the same PR.
 
 The reusable [Windows workflow](../.github/workflows/windows.yml) runs tests on
 main and ready Dependabot PRs, and packaging only when called by [release packages](../.github/workflows/packages.yml).
