@@ -56,9 +56,9 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
 
-> **New in 0.3.2: updated SQLite cache dependencies.** Existing saved observations
-> and macOS event cursors remain compatible. No cache reset is needed. Building
-> the CLI from source now requires Rust 1.89; installed packages need no Rust.
+> **New in 0.3.3: refreshed Windows desktop and cache dependencies.** The desktop
+> keeps its light theme and compact folder explorer with updated graphics, icons
+> and native dialogs. Existing saved scans remain compatible; no cache reset is needed.
 > [Read the release notes](documentation/release-notes.md).
 
 > **Windows desktop preview, since 0.3.0.** Choose a root folder, expand its size-ranked tree,
@@ -249,7 +249,7 @@ Download the `.deb` for your architecture from
 `arm64` for ARM. Verify it against the release's `SHA256SUMS`, then install:
 
 ```sh
-sudo apt install ./dutop_0.3.2_amd64.deb
+sudo apt install ./dutop_0.3.3_amd64.deb
 dutop --help
 ```
 
@@ -263,10 +263,10 @@ matching archive and `SHA256SUMS`, verify the selected file, then extract it.
 For example, on an Apple Silicon Mac:
 
 ```sh
-shasum -a 256 dutop-0.3.2-aarch64-apple-darwin.tar.gz
+shasum -a 256 dutop-0.3.3-aarch64-apple-darwin.tar.gz
 # Compare the result with its line in SHA256SUMS before extracting.
-tar -xzf dutop-0.3.2-aarch64-apple-darwin.tar.gz
-./dutop-0.3.2-aarch64-apple-darwin/dutop --help
+tar -xzf dutop-0.3.3-aarch64-apple-darwin.tar.gz
+./dutop-0.3.3-aarch64-apple-darwin/dutop --help
 ```
 
 Keep the accompanying license notices when redistributing a binary.
@@ -307,8 +307,9 @@ matter. Windows is a separate desktop preview. Installation, desktop-shortcut
 launch and folder navigation have been checked in an ARM64 UTM VM. See the
 [Windows guide](documentation/windows.md) for compatibility and current limits.
 
-**CI follows the development stage:** draft and Dependabot PRs execute no CI jobs;
-other ready PRs run lint only; main runs lint and native tests for all six target combinations.
+**CI follows the development stage:** draft PRs execute no CI jobs. Ready Dependabot
+PRs and main run lint, minimum Rust version checks and native tests for all six
+target combinations. Other ready PRs run lint only.
 Only releases generate packages and run installer/Homebrew checks.
 See the [CI and release guide](documentation/releasing.md#ci-by-stage).
 

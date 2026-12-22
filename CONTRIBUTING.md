@@ -208,7 +208,7 @@ Review workflow changes with actionlint. A compatibility or release change needs
 native CI evidence for the affected targets; local emulation is not that evidence.
 
 See [releasing.md](documentation/releasing.md) for native targets, Docker builds, license
-notices, draft releases and tap maintenance. Release jobs check install and
+notices, verified release bundles, maintainer publication and tap maintenance. Release jobs check install and
 uninstall in disposable runners. Do not run those uninstall steps against a
 contributor's working installation without intending to remove it.
 
