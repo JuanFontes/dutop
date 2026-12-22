@@ -45,6 +45,18 @@ page metadata, image alternatives and sitemap coverage. Also check the changed
 pages in a browser at desktop and narrow widths. Use `npm run format` to format
 authored sources; generated guides are excluded.
 
+## Dependency overrides
+
+SVGO 4.1.0 still declares older selector dependency ranges. The overrides in
+`package.json` select CSS-select 7.0.0, CSS-what 8.1.0 and Domutils 4.1.0 to include
+their security fixes. They apply only within SVGO's dependency tree. CSS-select 7
+retains the `is`, `selectAll`, `selectOne` and adapter APIs that SVGO uses; its
+Node.js requirement is below this website's minimum.
+
+Remove these overrides when an upstream SVGO release resolves the fixed versions
+without them. Check SVG optimization, run the validation commands above and run
+`npm audit` whenever changing this dependency tree.
+
 ## Deployment
 
 `.github/workflows/pages.yml` runs for changes to website sources, public

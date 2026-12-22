@@ -15,8 +15,9 @@
 - **Distribution:** refreshed exact upstream license snapshots for Windows.
   The release workflow prepares and verifies the packages; a maintainer
   publishes the verified bundle through their own GitHub account.
-- **Website and CI:** updated documentation-site dependencies and Pages upload,
-  corrected the documented Dependabot checks, and preserved pending main checks
+- **Website and CI:** updated documentation-site dependencies, including fixes
+  for security advisories in the SVG selector libraries, and Pages upload.
+  Corrected the documented Dependabot checks and preserved pending main checks
   when several changes merge in succession.
 
 ### Upgrade
