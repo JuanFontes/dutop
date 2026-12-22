@@ -23,7 +23,7 @@ required-features = ["gui"]
 
 [dependencies]
 dutop-core = { path = "../dutop-core" }
-eframe = { version = "=0.38.0", default-features = false, features = ["default_fonts", "wgpu", "accesskit"], optional = true }
+eframe = { version = "=0.38.1", default-features = false, features = ["default_fonts", "wgpu", "accesskit"], optional = true }
 # Keep the icon fonts on the egui version used by eframe.
 egui-phosphor = { version = "=0.15.0", optional = true }
 rfd = { version = "=0.18.0", optional = true }
