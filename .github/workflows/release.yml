@@ -47,11 +47,9 @@ jobs:
   packages:
     needs: validate
     uses: ./.github/workflows/packages.yml
-  draft:
+  assemble:
     needs: packages
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,14 +74,10 @@ jobs:
         run: |
           python3 scripts/windows_package.py bundle --artifacts windows-artifacts \
             --version "${RELEASE_TAG#v}" --output release
-      - name: Create a draft; publishing remains an explicit maintainer action
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: |
-          prerelease_args=()
-          if [[ "$RELEASE_TAG" == *-* ]]; then
-            prerelease_args+=(--prerelease)
-          fi
-          gh release create "$RELEASE_TAG" release/* --verify-tag --draft "${prerelease_args[@]}" \
-            --title "dutop $RELEASE_TAG" --notes-file documentation/release-notes.md
+      - name: Upload the verified bundle for maintainer publication
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-bundle-${{ inputs.tag }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 14

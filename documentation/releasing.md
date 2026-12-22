@@ -71,7 +71,7 @@ CLI archives, Debian packages or Homebrew downloads.
    tests appropriate to the change and inspect visible UI changes on Windows.
 3. Merge the reviewed PR. Wait for the exact main commit's lint and native tests
    to pass. Main does not generate packages to reuse for a release.
-4. Create a version tag at that successful commit, for example `v0.3.2`.
+4. Create a version tag at that successful commit, for example `v0.3.3`.
    Do not move a published tag or overwrite existing release assets.
 5. Dispatch **Release** at that tag, with the same tag as input. The workflow
    requires matching root/core/desktop versions, a commit on main and successful
@@ -80,10 +80,23 @@ CLI archives, Debian packages or Homebrew downloads.
    verify Homebrew install/test/uninstall for the four Unix targets. Windows
    checks MSI installation, shortcut target, window launch/exit and removal;
    Linux checks Debian installation/removal. These checks run on disposable runners.
-7. The workflow verifies checksums and creates a draft with ten native packages,
-   `SHA256SUMS` and `dutop.rb`. A version with a prerelease suffix is marked as a
-   prerelease. Inspect the assets and publish the draft.
-8. Update `Formula/dutop.rb` in `JuanFontes/homebrew-tap` from the verified release
+7. The workflow verifies checksums and uploads `release-bundle-<tag>` with ten
+   native packages, `SHA256SUMS` and `dutop.rb`. It has read-only repository
+   permissions and does not create a GitHub release.
+8. Download that bundle from the successful Release run, verify its checksums,
+   and create a draft with `gh` authenticated as the publishing maintainer.
+   Check the account with `gh api user --jq .login`. For example:
+
+   ```sh
+   gh run download RUN_ID --name release-bundle-v0.3.3 --dir release
+   gh release create v0.3.3 release/* --verify-tag --draft \
+     --title "dutop v0.3.3" --notes-file documentation/release-notes.md
+   ```
+
+   Use `--prerelease` for a prerelease tag. Inspect the draft assets and author,
+   then publish it with `gh release edit v0.3.3 --draft=false`. The release event
+   refreshes the website's stable download links.
+9. Update `Formula/dutop.rb` in `JuanFontes/homebrew-tap` from the verified release
    formula. Check its diff and run `brew style` and `brew test dutop` after installing
    the new version. Confirm `dutop --version` and check `type -a dutop` for a manual
    installation that may shadow Homebrew.
@@ -110,7 +123,7 @@ versions and includes dependency and Rust-standard-library notices. See
 To validate downloaded Unix artifacts and generate a formula:
 
 ```sh
-python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.2 > dutop.rb
+python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.3 > dutop.rb
 ```
 
 `--bundle DIRECTORY` also creates a new release directory. `--local` generates
