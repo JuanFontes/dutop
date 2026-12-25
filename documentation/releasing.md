@@ -71,7 +71,7 @@ CLI archives, Debian packages or Homebrew downloads.
    tests appropriate to the change and inspect visible UI changes on Windows.
 3. Merge the reviewed PR. Wait for the exact main commit's lint and native tests
    to pass. Main does not generate packages to reuse for a release.
-4. Create a version tag at that successful commit, for example `v0.3.4`.
+4. Create a version tag at that successful commit, for example `v0.3.5`.
    Do not move a published tag or overwrite existing release assets.
 5. Dispatch **Release** at that tag, with the same tag as input. The workflow
    requires matching root/core/desktop versions, a commit on main and successful
@@ -88,13 +88,13 @@ CLI archives, Debian packages or Homebrew downloads.
    Check the account with `gh api user --jq .login`. For example:
 
    ```sh
-   gh run download RUN_ID --name release-bundle-v0.3.4 --dir release
-   gh release create v0.3.4 release/* --verify-tag --draft \
-     --title "dutop v0.3.4" --notes-file documentation/release-notes.md
+   gh run download RUN_ID --name release-bundle-v0.3.5 --dir release
+   gh release create v0.3.5 release/* --verify-tag --draft \
+     --title "dutop v0.3.5" --notes-file documentation/release-notes.md
    ```
 
    Use `--prerelease` for a prerelease tag. Inspect the draft assets and author,
-   then publish it with `gh release edit v0.3.4 --draft=false`. The release event
+   then publish it with `gh release edit v0.3.5 --draft=false`. The release event
    refreshes the website's stable download links.
 9. Update `Formula/dutop.rb` in `JuanFontes/homebrew-tap` from the verified release
    formula. Check its diff and run `brew style` and `brew test dutop` after installing
@@ -123,7 +123,7 @@ versions and includes dependency and Rust-standard-library notices. See
 To validate downloaded Unix artifacts and generate a formula:
 
 ```sh
-python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.4 > dutop.rb
+python3 scripts/prepare_tap.py --artifacts artifacts --version 0.3.5 > dutop.rb
 ```
 
 `--bundle DIRECTORY` also creates a new release directory. `--local` generates
