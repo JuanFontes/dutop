@@ -1,15 +1,14 @@
-**dutop 0.3.5 updates system interfaces, release tooling and the documentation website.**
+**dutop 0.3.6 fixes Linux package builds with Docker.**
 
 ### What changed
 
-- **System interfaces:** updated `rustix` from 1.1.6 to 1.1.7 in the CLI and
-  desktop dependency lockfiles, including its compatible Windows bindings.
-- **Homebrew packaging:** updated the pinned setup action used to test release
-  archives on macOS and Linux. Installation commands remain the same.
-- **Website:** updated Astro to 7.5.3 and Tabler icons to 3.61.0, along with
-  their resolved build dependencies. Existing scoped SVG security overrides
-  remain in place.
-- **Upgrade compatibility:** the cache schema is unchanged. Existing saved
+- **Docker builds** now select Rust 1.100.0 explicitly. The refreshed base
+  image ships with Rust 1.100.1, which the packager rejects because its
+  license notices are tied to the release compiler. The first build downloads
+  the required toolchain and musl target automatically.
+- The **CLI** now uses `signal-hook` 0.4.7. Ctrl+C handling is unchanged.
+- The **website** uses Tabler icons 3.62.0 and documents the Docker build.
+- **Upgrades** preserve the cache schema. Existing saved
   observations and macOS event cursors remain compatible; no cache reset is
   required. Command options, size accounting and the Windows layout are unchanged.
 
@@ -22,7 +21,7 @@ brew upgrade dutop                # Existing installation
 dutop --version
 ```
 
-For Debian, use `sudo apt install ./dutop_0.3.5_amd64.deb`, or select the ARM64
+For Debian, use `sudo apt install ./dutop_0.3.6_amd64.deb`, or select the ARM64
 package. Windows users can run the matching MSI or extract the portable ZIP.
 Verify manual downloads against the attached `SHA256SUMS`.
 
@@ -43,5 +42,5 @@ Default mode still validates filesystem history before reuse; `--cached` remains
 an explicit, potentially stale read. Allocated disk space is not a guarantee of
 bytes freed by deletion.
 
-Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.5/documentation/windows.md)
-and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.5/documentation/cache.md).
+Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.6/documentation/windows.md)
+and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.6/documentation/cache.md).
