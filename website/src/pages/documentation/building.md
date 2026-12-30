@@ -41,8 +41,9 @@ the default CLI build. See the [Windows guide](../windows/#build-and-test).
 
 ## Optional Linux package builder
 
-The root Dockerfile is a build tool, not a hosted runtime service. On a host with
-Docker Buildx, an example local artifact export is:
+The first Docker build downloads the release compiler and musl target inside
+the image. You do not need Rust on the host. This command exports a Linux
+archive, a Debian package and checksums to `dist/docker`.
 
 ```sh
 docker buildx build --platform linux/arm64 --target artifacts \
