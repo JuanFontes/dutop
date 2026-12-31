@@ -59,10 +59,10 @@ pub fn command() -> Command {
             Arg::new("depth")
                 .long("depth")
                 .value_name("N")
-                .default_value("3")
+                .default_value("1")
                 .value_parser(value_parser!(NonZeroUsize))
                 .conflicts_with_all(["cache-info", "cache-clear"])
-                .help("Maximum folder path depth in the ranking (1 for immediate folders)"),
+                .help("Maximum folder path depth in the ranking (1 shows immediate folders)"),
         )
         .arg(Arg::new("cached").long("cached").action(ArgAction::SetTrue).conflicts_with_all(["refresh","no-cache"]).help("Show a saved observation and exit without revalidating descendants"))
         .arg(Arg::new("refresh").long("refresh").action(ArgAction::SetTrue).conflicts_with("no-cache").help("Force a full scan and replace the saved observation"))
@@ -70,12 +70,13 @@ pub fn command() -> Command {
         .arg(Arg::new("cache-info").long("cache-info").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache","cache-clear"]).help("Show cache location, size and observation count"))
         .arg(Arg::new("cache-clear").long("cache-clear").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache"]).help("Remove dutop-managed cached observations"))
         .after_help(
-            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --depth 1\n  dutop --cached --depth 5 ~/projects\n\
+            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --depth 3\n  dutop --cached --depth 5 ~/projects\n\
 By default, preview saved data, then validate changes (macOS history or a full scan).\n\
 --cached uses an older observation, labeled with its age; it can be stale.\n\
 Sizes measure allocated disk space, not file length. Hidden entries are included.\n\
-Subfolders replace their parent when their ranked paths cover at least 90%\n\
-of its space. Files and links stay at the first level. Depth limits the view.\n\
+By default, each immediate folder has one row including all its descendants.\n\
+With --depth 2 or higher, selected subfolders replace a parent when they cover\n\
+at least 90% of its space. Files and links stay at the first level.\n\
 The total includes every level and excludes child symlink targets.\n\
 Percentages use the complete directory total; partial scans use the known total.\n\
 Hard links count once in the total, so row sizes may not add up to it. Shared\n\

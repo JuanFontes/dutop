@@ -19,9 +19,10 @@ section: Usage
 | `[LINK]`         | A symbolic link whose target is excluded.                                     |
 | `TOTAL`          | Every scanned entry, including hidden paths and entries outside the rankings. |
 
-Rows are sorted from largest to smallest. Each folder size belongs to the path
-on that line. Two paths can share a parent, but that parent will never occupy
-another row. Files and links stay at the first level. The total also includes
+Rows are sorted from largest to smallest. By default, each immediate folder
+has one row for its entire tree. With `--depth 2` or higher, two paths can
+share a parent, but that parent never occupies another row.
+Files and links stay at the first level. The total also includes
 direct files in expanded folders and directory metadata. Read
 [how paths are selected](../size-accounting/) for the exact rule.
 

@@ -12,21 +12,21 @@ section: Usage
 dutop
 ```
 
-The default is ten entries per panel. Folder paths can reach three levels
-deep. A parent and its descendants never appear in the same ranking.
+The default is ten entries per panel. Each immediate folder gets one row
+with the space used by its entire tree.
 
 ## Find which build is taking the space
 
 ```sh
 dutop --top 4 ./workspace
-dutop --depth 1 ./workspace
-dutop --cached --depth 5 ./workspace
+dutop ./workspace/crates
+dutop --cached --depth 3 ./workspace
 ```
 
-If builds account for nearly all of `crates/`, the first command can show
-`crates/desktop/target/` and `crates/cli/target/` on separate lines. The
-second groups them under `crates/`. The third reuses the saved observation
-and considers paths up to five levels deep. The files panel stays at the root.
+The first command ranks folders such as `crates/` by their full size.
+The second looks inside `crates/`. The third reuses the saved workspace
+scan and can show `crates/desktop/target/` and `crates/cli/target/` on
+separate lines if they account for nearly all of the space.
 See [how folder paths are selected](../size-accounting/).
 
 ## Inspect a specific directory
@@ -92,4 +92,4 @@ dutop --cache-clear
 ```
 
 These commands operate on saved observations, not your source files. Do not
-combine them with a directory, scan flags or an explicit top count.
+combine them with a directory, scan flags, `--depth` or an explicit top count.

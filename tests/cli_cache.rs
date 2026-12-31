@@ -63,7 +63,7 @@ fn nested_ranking_is_disjoint_and_depth_is_a_view_of_the_same_scan() {
             .collect::<Vec<_>>()
             .join("\n")
     };
-    let fresh = render(&["--no-cache"]);
+    let fresh = render(&["--no-cache", "--depth", "3"]);
     assert!(fresh.contains("FOLDERS 4 / 4"), "{fresh}");
     assert!(fresh.contains("01  crates/desktop/target/"), "{fresh}");
     assert!(fresh.contains("crates/cli/target/"));
@@ -78,8 +78,17 @@ fn nested_ranking_is_disjoint_and_depth_is_a_view_of_the_same_scan() {
     assert!(original.contains("FOLDERS 2 / 2"));
     assert!(original.contains("crates/ "));
     assert!(!original.contains("crates/desktop"));
-    assert_eq!(render(&["--cached"]), fresh);
-    assert_eq!(render(&["--cached", "--depth=1"]), original);
+    for args in [&[][..], &["--no-cache"], &["--cached"], &["--refresh"]] {
+        assert_eq!(
+            render(args),
+            original,
+            "expected immediate folders for {args:?}"
+        );
+    }
+    assert_eq!(render(&["--cached", "--depth=3"]), fresh);
+    let top = render(&["--top", "20"]);
+    assert!(top.contains("FOLDERS 2 / 2"));
+    assert!(!top.contains("crates/desktop"));
     let deeper = render(&["--cached", "--depth", "4", "--top", "1"]);
     assert!(deeper.contains("crates/desktop/target/build/"));
     assert!(!deeper.contains("crates/cli/"));
@@ -109,6 +118,7 @@ fn cached_subfolder_recomputes_shared_links_and_escapes_nested_names() {
     let scan = |path: &std::path::Path, mode: &str| {
         let out = command(home.path())
             .env("COLUMNS", "140")
+            .args(["--depth", "2"])
             .arg(mode)
             .arg(path)
             .output()

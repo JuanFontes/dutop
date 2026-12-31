@@ -225,8 +225,9 @@ changes them:
   descendants covering at least 90% of its allocation. Keep fresh, cached
   and incremental results consistent. Files and links stay at the first level.
   Hidden entries and entries outside the ranking contribute to the total.
-- **Depth controls presentation.** Default to three levels and preserve the
-  original folder view with `--depth 1`. Always scan the complete tree.
+- **Depth controls presentation.** Default to immediate folders (`--depth 1`).
+  Only expand branches at an explicit depth of two or more. Always measure
+  the complete tree.
 - **Bounded display.** `--top` is 1–99 per panel, defaulting to 10. A count controls
   the presentation, not the depth or completeness of the scan.
 - **Explicit partial results.** Read errors must not turn incomplete data into a

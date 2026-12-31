@@ -19,10 +19,10 @@ the documented macOS conditions and does not guarantee a speedup.
 
 ## A parent folder disappeared from the ranking
 
-From 0.4.0, nested folders can replace a parent when they explain at least
-90% of its allocation. Use `dutop --depth 1` to group everything under the
-immediate folders again. With a saved scan, `dutop --cached --depth 1`
-does this without a new filesystem traversal.
+Check `dutop --version` and the `--depth` option. Version 0.4.0 defaulted to
+three levels. Starting in 0.4.1, `dutop` defaults to one. At higher depths,
+nested folders can replace a parent when they cover at least 90% of its
+allocation. Use `dutop --depth 1` for immediate folders on either version.
 
 ## The total says PARTIAL
 

@@ -6,6 +6,9 @@ These options are available starting with dutop 0.2.0.
 in the report. A later command can reuse that observation for the same directory
 or one of its descendants. Use `--cached` to change `--top` or `--depth`
 without another filesystem scan. The depth option requires 0.4.0 or newer.
+Starting with 0.4.1, `dutop --cached` groups the saved entries by immediate
+folder, even for a scan saved by 0.4.0. Use `--cached --depth 3` to see
+the previous ranking.
 
 ## Choose how to read
 
@@ -24,7 +27,7 @@ combined with a directory, scan flags, `--depth` or an explicit `--top`.
 ```sh
 dutop ~/projects
 dutop --cached --top 20 ~/projects
-dutop --cached --depth 1 ~/projects
+dutop --cached --depth 3 ~/projects
 dutop --cached --depth 5 ~/projects
 dutop --cached ~/projects/app
 dutop --refresh ~/projects/app
