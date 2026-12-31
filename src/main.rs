@@ -49,7 +49,7 @@ fn run() -> io::Result<u8> {
         Err(error) => {
             use clap::error::ErrorKind::{DisplayHelp, DisplayVersion};
             if matches!(error.kind(), DisplayHelp | DisplayVersion) {
-                print!("{error}");
+                write!(io::stdout().lock(), "{error}")?;
                 return Ok(0);
             }
             // Escape copies only for error presentation; successful paths keep their bytes.

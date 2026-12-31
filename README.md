@@ -40,9 +40,9 @@ Two ranked panels. A complete total. Back to your shell.</p>
 **folders on the left, files on the right**, with the full directory total below.
 Pick your top count, spot the heavy hitters, and get back to your shell.
 
-Run it inside a project, a downloads folder, or a backup directory. See which
-build, backup or cache takes up the space, even when several live under the
-same parent. Each ranked folder has its own path and size.
+Run it in a workspace to compare projects. Each immediate folder gets one
+row with the space used by its entire tree. Run `dutop` inside a project to
+see what takes up space there, or use `--depth 3` for nested paths.
 
 **The CLI is written in Rust.** Installed packages run without Python, an external
 `du` process, or a Rust toolchain. It prints a report and exits: scanning is
@@ -56,9 +56,8 @@ read-only, and `Ctrl+C` cancels it. No background service is started.
 > **Native packages.** Available for macOS and Linux on ARM64 and x86_64.
 > See the [platform matrix](#platform-support) for tested systems and compatibility limits.
 
-> **New in 0.4.0** — The CLI shows nested paths up to three levels deep.
-> A folder and its descendants never compete for places in the same ranking.
-> Use `dutop --depth 1` for the original view. Saved scans still work.
+> **New in 0.4.1** — The default folder ranking is back to one level.
+> Use `dutop --depth 3` for the 0.4.0 view. Saved scans still work.
 > [Read the release notes](documentation/release-notes.md).
 
 > **Windows desktop preview, since 0.3.0.** Choose a root folder, expand its size-ranked tree,
@@ -172,7 +171,7 @@ dutop [OPTIONS] [DIRECTORY]
 | --- | --- |
 | `DIRECTORY` | Directory to scan; defaults to the current directory. |
 | `-n, --top <N>` | Entries per panel, from **1 to 99**; defaults to **10**. |
-| `--depth <N>` | Maximum levels in ranked folder paths. Positive integer, default **3**. |
+| `--depth <N>` | Maximum levels in ranked folder paths. Positive integer, default **1**. |
 | `-h, --help` | Show usage, examples and size-accounting details. |
 | `-V, --version` | Print the installed version. |
 
@@ -180,7 +179,7 @@ dutop [OPTIONS] [DIRECTORY]
 dutop                              # Top 10 folders and files here
 dutop ~/Downloads                  # Inspect another directory
 dutop --top 4                      # A shorter report
-dutop --depth 1                    # Immediate folders only
+dutop --depth 3                    # Consider up to three folder levels
 dutop --depth 5 -n 20 ./projects   # Show deeper paths
 dutop -n 20 ./projects              # More detail, same complete total
 dutop --top=99 "/path/with spaces"  # Up to 99 entries in each panel
@@ -194,7 +193,9 @@ and four files. It changes how many entries are displayed, not how much is scann
 ### Find the space inside a project
 
 Suppose two builds and some assets account for nearly all of `crates/`.
-The folder panel can show all three in a single ranking.
+By default, their combined allocation appears under `crates/`. Run
+`dutop crates` for its immediate children, or `dutop --depth 3` from
+the original directory to see paths like these.
 
 ```text
 01  crates/desktop/target/    4.0 GiB
@@ -208,8 +209,7 @@ when they cover at least **90%** of its allocated space. Otherwise the folder
 keeps its own row. This happens before `--top` is applied. Files stored directly
 in a replaced folder still count toward `TOTAL`.
 
-`--depth 1` restores immediate folders. Increase the limit to see deeper paths,
-or try `dutop --cached --depth 5` to regroup a saved scan. The files panel
+Try `dutop --cached --depth 5` to regroup a saved scan. The files panel
 always lists files and links directly inside the scanned directory.
 
 ### ⚡ Cache controls
@@ -273,7 +273,7 @@ Download the `.deb` for your architecture from
 `arm64` for ARM. Verify it against the release's `SHA256SUMS`, then install:
 
 ```sh
-sudo apt install ./dutop_0.4.0_amd64.deb
+sudo apt install ./dutop_0.4.1_amd64.deb
 dutop --help
 ```
 
@@ -287,10 +287,10 @@ matching archive and `SHA256SUMS`, verify the selected file, then extract it.
 For example, on an Apple Silicon Mac:
 
 ```sh
-shasum -a 256 dutop-0.4.0-aarch64-apple-darwin.tar.gz
+shasum -a 256 dutop-0.4.1-aarch64-apple-darwin.tar.gz
 # Compare the result with its line in SHA256SUMS before extracting.
-tar -xzf dutop-0.4.0-aarch64-apple-darwin.tar.gz
-./dutop-0.4.0-aarch64-apple-darwin/dutop --help
+tar -xzf dutop-0.4.1-aarch64-apple-darwin.tar.gz
+./dutop-0.4.1-aarch64-apple-darwin/dutop --help
 ```
 
 Keep the accompanying license notices when redistributing a binary.

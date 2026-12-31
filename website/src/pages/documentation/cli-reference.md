@@ -19,7 +19,7 @@ provides a separate graphical interface.
 | --------------- | ------------------------ | ------------------------------------------------------------------ |
 | `DIRECTORY`     | Current directory (`.`)  | Root to measure.                                                   |
 | `-n, --top <N>` | `10`; integer `1`–`99`   | Maximum entries in each panel.                                     |
-| `--depth <N>`   | `3`, positive integer    | Maximum folder path depth. Use `1` for immediate folders.          |
+| `--depth <N>`   | `1`, positive integer    | Maximum folder path depth. Use `3` for the 0.4.0 view.             |
 | `--cached`      | Off                      | Read a saved observation without revalidating descendants.         |
 | `--refresh`     | Off                      | Force a full scan and replace the saved observation after success. |
 | `--no-cache`    | Off                      | Scan without reading or writing cache data.                        |
@@ -32,9 +32,10 @@ provides a separate graphical interface.
 commands cannot be combined with a directory, scan flags, `--depth` or an explicit `--top`.
 An invalid combination is an argument error, not an implicit fallback.
 
-Since 0.4.0 the CLI selects [non-overlapping folder paths](../size-accounting/)
-before applying `--top`. Depth limits only the folder ranking. The complete
-tree still contributes to the total. Files and links stay at the first level.
+Starting in 0.4.1 the CLI ranks immediate folders by default. With `--depth 2`
+or higher, it selects [non-overlapping folder paths](../size-accounting/)
+before applying `--top`. The complete tree contributes to the total at any
+depth. Files and links stay at the first level.
 
 Without a scan flag, dutop previews a compatible saved observation in a terminal,
 then validates using macOS change history where supported or a full scan.

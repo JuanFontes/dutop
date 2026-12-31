@@ -21,12 +21,13 @@ def check(binary, version):
         (root / 'link').symlink_to(root / 'folder')
         output = subprocess.check_output([binary, '--top', '4', temp], text=True,
                                          env=env)
-        for expected in ('FOLDERS 1 / 1', 'FILES 3 / 3', 'TOTAL', 'folder/build/', '.hidden', '[LINK]'):
+        for expected in ('FOLDERS 1 / 1', 'FILES 3 / 3', 'TOTAL', 'folder/ ', '.hidden', '[LINK]'):
             assert expected in output, (expected, output)
         assert '\x1b' not in output
-        shallow = subprocess.check_output([binary, '--cached', '--depth', '1', temp],
-                                          text=True, env=env)
-        assert 'folder/ ' in shallow and 'folder/build/' not in shallow, shallow
+        assert 'folder/build/' not in output, output
+        nested = subprocess.check_output([binary, '--cached', '--depth', '3', temp],
+                                         text=True, env=env)
+        assert 'folder/build/' in nested and 'folder/ ' not in nested, nested
         cached = subprocess.check_output([binary, '--cached', str(root / 'folder')], text=True, env=env)
         fresh = subprocess.check_output([binary, '--no-cache', str(root / 'folder')], text=True, env=env)
         assert 'not revalidated' in cached.splitlines()[0]

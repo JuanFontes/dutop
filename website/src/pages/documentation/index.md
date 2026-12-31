@@ -26,10 +26,9 @@ and includes the entire scan in the total.
 dutop --top 4 ~/Downloads
 ```
 
-This shows up to four folder paths and four immediate files or links.
-The CLI considers three folder levels by default. Use `--depth 1` to see only
-immediate folders. The total includes hidden entries and everything beyond
-those eight displayed rows.
+This shows up to four immediate folders and four immediate files or links.
+Each folder includes all of its descendants. Use `--depth 3` to show nested
+paths. The total includes hidden entries and everything beyond the displayed rows.
 
 The macOS/Linux CLI prints a report and exits. It does not start a permanent
 background service or delete your files. Saved observations live in a local cache;

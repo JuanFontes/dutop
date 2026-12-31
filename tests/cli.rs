@@ -102,6 +102,21 @@ fn help_and_version_do_not_require_a_valid_scan_target() {
 }
 
 #[test]
+fn help_and_version_exit_cleanly_when_the_reader_closes() {
+    for arg in ["--help", "--version"] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_dutop"))
+            .arg(arg)
+            .stdout(writer)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{arg}: {output:?}");
+        assert!(output.stderr.is_empty());
+    }
+}
+
+#[test]
 fn invalid_roots_fail_clearly_without_a_panic() {
     let root = tempfile::tempdir().unwrap();
     file(root.path(), "file", 1);

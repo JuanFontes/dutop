@@ -214,8 +214,8 @@ def formula(version, manifest):
     assert_match "FOLDERS 1 / 1", output
     assert_match "FILES 1 / 1", output
     assert_match "TOTAL", output
-    assert_match "folder/build/", output
-    assert_match "folder/ ", shell_output("#{bin}/dutop --depth 1 #{testpath}/sample")
+    assert_match "folder/ ", output
+    assert_match "folder/build/", shell_output("#{bin}/dutop --depth 3 #{testpath}/sample")
     assert_match "between 1 and 99", shell_output("#{bin}/dutop --top 100 2>&1", 2)
   end
 end
