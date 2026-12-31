@@ -17,6 +17,13 @@ To read an earlier observation immediately, use `--cached`. It is not a fresh
 filesystem check. Default-mode incremental validation is available only under
 the documented macOS conditions and does not guarantee a speedup.
 
+## A parent folder disappeared from the ranking
+
+From 0.4.0, nested folders can replace a parent when they explain at least
+90% of its allocation. Use `dutop --depth 1` to group everything under the
+immediate folders again. With a saved scan, `dutop --cached --depth 1`
+does this without a new filesystem traversal.
+
 ## The total says PARTIAL
 
 Read the diagnostics on stderr. Permission failures and unreadable entries mean

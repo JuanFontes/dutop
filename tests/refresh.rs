@@ -31,6 +31,7 @@ fn run(
 ) -> std::io::Result<refresh::RunOutcome> {
     refresh::run(
         &RunRequest {
+            depth: 1,
             directory: path.to_owned(),
             mode,
         },
@@ -39,6 +40,29 @@ fn run(
         ui,
     )
 }
+#[test]
+fn live_refresh_replaces_saved_descendants_as_one_branch() {
+    let root = tempfile::tempdir().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let cfg = config(state.path());
+    let request = RunRequest {
+        directory: root.path().into(),
+        mode: CacheMode::Auto,
+        depth: 3,
+    };
+    let cancel = AtomicBool::new(false);
+    support::file(root.path(), "app/old/data", 524288);
+    refresh::run(&request, Some(&cfg), &cancel, &mut Ui::default()).unwrap();
+    fs::rename(root.path().join("app/old"), root.path().join("app/new")).unwrap();
+    let mut ui = Ui::default();
+    refresh::run(&request, Some(&cfg), &cancel, &mut ui).unwrap();
+    assert_eq!(ui.0[0].directories[0].entry.name, "app/old");
+    assert!(ui.0.iter().all(|v| v.directories.len() <= 1));
+    let measured = &ui.0.last().unwrap().directories[0];
+    assert_eq!(measured.entry.name, "app/new");
+    assert_eq!(measured.state, RowState::Measured);
+}
+
 #[test]
 fn auto_previews_then_replaces_changed_snapshot() {
     let root = tempfile::tempdir().unwrap();
@@ -216,6 +240,7 @@ fn root_or_ancestor_replaced_after_preview_never_redirects_scan() {
         };
         let result = refresh::run(
             &RunRequest {
+                depth: 1,
                 directory: root,
                 mode: CacheMode::Disabled,
             },

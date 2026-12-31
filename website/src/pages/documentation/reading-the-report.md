@@ -12,16 +12,18 @@ section: Usage
 
 | Field            | Meaning                                                                       |
 | ---------------- | ----------------------------------------------------------------------------- |
-| `FOLDERS 4 / 61` | Four folders displayed out of 61 immediate folders found.                     |
+| `FOLDERS 4 / 61` | Four of 61 ranked folder paths at the chosen depth.                           |
 | `FILES 4 / 282`  | Four non-directory entries displayed out of 282, including links.             |
 | `SIZE`           | Allocated disk space. A folder includes its descendants.                      |
 | `% TOTAL`        | The entry's allocation divided by the complete scanned directory total.       |
 | `[LINK]`         | A symbolic link whose target is excluded.                                     |
 | `TOTAL`          | Every scanned entry, including hidden paths and entries outside the rankings. |
 
-Rows are sorted from largest to smallest. Scanning a child directory produces a
-new view at that level. Hard links and directory metadata mean displayed rows do
-not necessarily add up to the total.
+Rows are sorted from largest to smallest. Each folder size belongs to the path
+on that line. Two paths can share a parent, but that parent will never occupy
+another row. Files and links stay at the first level. The total also includes
+direct files in expanded folders and directory metadata. Read
+[how paths are selected](../size-accounting/) for the exact rule.
 
 ## Colors compare entries within a panel
 
@@ -46,6 +48,9 @@ the same scan.
 Percentages appear in the final report. Live output fits the current terminal
 height and updates at most four times per second. Redirected output receives a
 single final report.
+
+During a refresh, one `[scan]` row replaces the saved paths for a branch.
+Once the branch finishes, its selected folder paths appear together.
 
 ## Partial totals are explicit
 

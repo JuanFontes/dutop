@@ -14,16 +14,19 @@ def check(binary, version):
     with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, NO_COLOR='1', COLUMNS='120', HOME=home, XDG_CACHE_HOME=home)
         root = Path(temp)
-        (root / 'folder').mkdir()
-        (root / 'folder/data').write_bytes(b'x' * 8192)
+        (root / 'folder/build').mkdir(parents=True)
+        (root / 'folder/build/data').write_bytes(b'x' * 262144)
         (root / 'file').write_bytes(b'x' * 4096)
         (root / '.hidden').write_bytes(b'x' * 4096)
         (root / 'link').symlink_to(root / 'folder')
         output = subprocess.check_output([binary, '--top', '4', temp], text=True,
                                          env=env)
-        for expected in ('FOLDERS 1 / 1', 'FILES 3 / 3', 'TOTAL', 'folder/', '.hidden', '[LINK]'):
+        for expected in ('FOLDERS 1 / 1', 'FILES 3 / 3', 'TOTAL', 'folder/build/', '.hidden', '[LINK]'):
             assert expected in output, (expected, output)
         assert '\x1b' not in output
+        shallow = subprocess.check_output([binary, '--cached', '--depth', '1', temp],
+                                          text=True, env=env)
+        assert 'folder/ ' in shallow and 'folder/build/' not in shallow, shallow
         cached = subprocess.check_output([binary, '--cached', str(root / 'folder')], text=True, env=env)
         fresh = subprocess.check_output([binary, '--no-cache', str(root / 'folder')], text=True, env=env)
         assert 'not revalidated' in cached.splitlines()[0]

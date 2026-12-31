@@ -300,6 +300,14 @@ impl GenerationWriter {
     /// Recalculate ownership and DFS intervals from stored metadata, without
     /// touching unrelated filesystem subtrees or materializing their contents.
     pub fn reconcile(&mut self, cancel: &AtomicBool) -> CacheResult<Report> {
+        self.reconcile_at_depth(cancel, 1)
+    }
+
+    pub(crate) fn reconcile_at_depth(
+        &mut self,
+        cancel: &AtomicBool,
+        depth: usize,
+    ) -> CacheResult<Report> {
         check(cancel)?;
         if self.failure.is_some() {
             return Err(invalid());
@@ -375,7 +383,7 @@ impl GenerationWriter {
             [],
             query::node,
         )?;
-        query::report(&self.connection, root, &self.root.path, cancel)
+        query::report(&self.connection, root, &self.root.path, cancel, depth)
     }
 }
 

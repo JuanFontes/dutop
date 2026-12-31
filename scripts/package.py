@@ -207,14 +207,15 @@ def formula(version, manifest):
 
   test do
     assert_match version.to_s, shell_output("#{bin}/dutop --version")
-    (testpath/"sample/folder").mkpath
-    (testpath/"sample/folder/data").write("x" * 8192)
+    (testpath/"sample/folder/build").mkpath
+    (testpath/"sample/folder/build/data").write("x" * 262144)
     (testpath/"sample/file").write("x" * 4096)
     output = shell_output("#{bin}/dutop --top 4 #{testpath}/sample")
     assert_match "FOLDERS 1 / 1", output
     assert_match "FILES 1 / 1", output
     assert_match "TOTAL", output
-    assert_match "folder/", output
+    assert_match "folder/build/", output
+    assert_match "folder/ ", shell_output("#{bin}/dutop --depth 1 #{testpath}/sample")
     assert_match "between 1 and 99", shell_output("#{bin}/dutop --top 100 2>&1", 2)
   end
 end

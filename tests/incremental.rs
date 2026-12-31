@@ -204,6 +204,7 @@ fn warm(root: &std::path::Path, cfg: &CacheConfig, now: SystemTime) {
     let mut f = Fake::new(vec![covered(&[], 10)]);
     run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root.into(),
             mode: CacheMode::Refresh,
         },
@@ -216,6 +217,31 @@ fn warm(root: &std::path::Path, cfg: &CacheConfig, now: SystemTime) {
     .unwrap();
 }
 #[test]
+fn incremental_replacement_rebuilds_the_ranking_at_the_requested_depth() {
+    let (_t, root, c, _, _) = seed();
+    let cfg = config_at(&c);
+    let now = SystemTime::now();
+    warm(&root, &cfg, now);
+    fs::create_dir_all(root.join("a/new/out")).unwrap();
+    fs::write(root.join("a/new/out/data"), vec![1; 1024 * 1024]).unwrap();
+    let mut f = Fake::new(vec![covered(&["a/new"], 11), covered(&[], 12)]);
+    let cancel = AtomicBool::new(false);
+    let mut request = RunRequest {
+        directory: root,
+        mode: CacheMode::Auto,
+        depth: 3,
+    };
+    let updated = run_with_source(&request, Some(&cfg), &cancel, &mut NoUi, &mut f, now).unwrap();
+    assert_eq!(updated.stats.kind, ScanKind::Incremental);
+    assert_eq!(updated.report.directories[0].name, "a/new/out");
+    for mode in [CacheMode::CachedOnly, CacheMode::Disabled] {
+        request.mode = mode;
+        let result = dutop::refresh::run(&request, Some(&cfg), &cancel, &mut NoUi).unwrap();
+        same(&updated.report, &result.report);
+    }
+}
+
+#[test]
 fn unchanged_history_avoids_descendant_traversal() {
     let (_t, root, c, _, _) = seed();
     let cfg = config_at(&c);
@@ -224,6 +250,7 @@ fn unchanged_history_avoids_descendant_traversal() {
     let mut f = Fake::new(vec![covered(&[], 11)]);
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root,
             mode: CacheMode::Auto,
         },
@@ -249,6 +276,7 @@ fn cursor_and_generation_commit_together() {
     let mut f = Fake::new(vec![covered(&["a/new"], 11), covered(&[], 12)]);
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root.clone(),
             mode: CacheMode::Auto,
         },
@@ -300,6 +328,7 @@ fn changes_during_refresh_get_reconciled() {
     f.mutate = Some((root.join("b/during"), vec![4; 50000]));
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root.clone(),
             mode: CacheMode::Auto,
         },
@@ -325,6 +354,7 @@ fn daily_full_reconciliation_is_enforced() {
     let mut f = Fake::new(vec![covered(&[], 11)]);
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root,
             mode: CacheMode::Auto,
         },
@@ -349,6 +379,7 @@ fn busy_tree_uses_bounded_fallback() {
     f.busy = Some(root.join("a/deep/old"));
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root,
             mode: CacheMode::Auto,
         },
@@ -408,6 +439,7 @@ fn replayed_events_validate_metadata_without_traversing_unchanged_directories() 
     let mut f = Fake::new(vec![covered(&["a/deep/old", "a", "already-gone"], 11)]);
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root,
             mode: CacheMode::Auto,
         },
@@ -443,6 +475,7 @@ fn snapshot_removed_during_event_validation_falls_back_to_live_scan() {
     let mut source = Remove(cfg.directory.join(cached.generation));
     let result = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root.clone(),
             mode: CacheMode::Auto,
         },
@@ -484,6 +517,7 @@ fn exhausted_staging_preserves_live_report_and_previous_generation() {
     let mut source = Fake::new(vec![covered(&[], 11)]);
     let out = run_with_source(
         &RunRequest {
+            depth: 1,
             directory: root.clone(),
             mode: CacheMode::Refresh,
         },

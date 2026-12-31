@@ -16,11 +16,21 @@ On Unix, the scanner uses allocated block metadata. Windows uses native file
 allocation information, including sparse and compressed allocation. Results can
 differ across filesystems even for files with identical contents.
 
-## First level in the report, descendants in the size
+## How the CLI selects folder paths
 
-Scanning `/projects` lists `/projects/app`, with the descendants of `app` included
-in its size. The report does not flatten all nested files into one global ranking.
-Scan `/projects/app` to see that next level.
+Starting in 0.4.0, the CLI considers paths up to three levels below the scan
+root. At the depth limit each folder represents its entire subtree. Moving
+back up, dutop keeps the selected descendants when they account for at least
+**90%** of a complete folder's allocated space. Otherwise it keeps the parent
+instead. Empty and incomplete branches keep their own row.
+
+For example, suppose `projects/` uses 10 GiB. If `projects/web/` uses 6 GiB
+and `projects/api/` uses 3 GiB, these two rows cover 90%. The other 1 GiB
+still counts in the total. If the two paths cover only 8 GiB, the report
+shows `projects/` at 10 GiB. The selection happens before `--top`.
+
+Use `--depth 1` for immediate folders or `--depth 5` to consider longer paths.
+Files and links in the right panel always come from the scan root.
 
 The total includes entries beyond the top list, hidden paths, mounted filesystems
 and directory metadata. A smaller top count does not reduce scan depth.

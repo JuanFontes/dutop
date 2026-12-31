@@ -6,6 +6,7 @@ pub enum Action {
     Scan {
         directory: PathBuf,
         top: usize,
+        depth: usize,
         mode: CacheMode,
     },
     CacheInfo,
@@ -21,6 +22,7 @@ pub fn parse(matches: &clap::ArgMatches) -> Action {
     Action::Scan {
         directory: matches.get_one::<PathBuf>("directory").unwrap().clone(),
         top: matches.get_one::<NonZeroUsize>("top").unwrap().get(),
+        depth: matches.get_one::<NonZeroUsize>("depth").unwrap().get(),
         mode: if matches.get_flag("cached") {
             CacheMode::CachedOnly
         } else if matches.get_flag("refresh") {
@@ -36,7 +38,7 @@ pub fn parse(matches: &clap::ArgMatches) -> Action {
 pub fn command() -> Command {
     Command::new("dutop")
         .version(env!("CARGO_PKG_VERSION"))
-        .about("Largest immediate folders and files, with complete allocated disk usage")
+        .about("Rank non-overlapping folder paths and immediate files by allocated space")
         .arg(
             Arg::new("directory")
                 .value_name("DIRECTORY")
@@ -53,18 +55,28 @@ pub fn command() -> Command {
                 .value_parser(parse_top)
                 .help("Number of entries per panel (1–99)"),
         )
+        .arg(
+            Arg::new("depth")
+                .long("depth")
+                .value_name("N")
+                .default_value("3")
+                .value_parser(value_parser!(NonZeroUsize))
+                .conflicts_with_all(["cache-info", "cache-clear"])
+                .help("Maximum folder path depth in the ranking (1 for immediate folders)"),
+        )
         .arg(Arg::new("cached").long("cached").action(ArgAction::SetTrue).conflicts_with_all(["refresh","no-cache"]).help("Show a saved observation and exit without revalidating descendants"))
         .arg(Arg::new("refresh").long("refresh").action(ArgAction::SetTrue).conflicts_with("no-cache").help("Force a full scan and replace the saved observation"))
         .arg(Arg::new("no-cache").long("no-cache").action(ArgAction::SetTrue).help("Scan without reading or writing cache data"))
         .arg(Arg::new("cache-info").long("cache-info").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache","cache-clear"]).help("Show cache location, size and observation count"))
         .arg(Arg::new("cache-clear").long("cache-clear").action(ArgAction::SetTrue).conflicts_with_all(["directory","top","cached","refresh","no-cache"]).help("Remove dutop-managed cached observations"))
         .after_help(
-            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --top 40\n  dutop --cached ~/Downloads\n\
+            "Examples:\n  dutop\n  dutop --top 4 ~/Downloads\n  dutop --depth 1\n  dutop --cached --depth 5 ~/projects\n\
 By default, preview saved data, then validate changes (macOS history or a full scan).\n\
 --cached uses an older observation, labeled with its age; it can be stale.\n\
 Sizes measure allocated disk space, not file length. Hidden entries are included.\n\
-Folder sizes include descendants; only immediate entries are listed. The total\n\
-includes every entry, not just the top N. Child symlink targets are excluded.\n\
+Subfolders replace their parent when their ranked paths cover at least 90%\n\
+of its space. Files and links stay at the first level. Depth limits the view.\n\
+The total includes every level and excludes child symlink targets.\n\
 Percentages use the complete directory total; partial scans use the known total.\n\
 Hard links count once in the total, so row sizes may not add up to it. Shared\n\
 storage and snapshots mean totals do not predict space freed by deletion.\n\

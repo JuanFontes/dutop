@@ -1,12 +1,12 @@
 ---
 layout: ../../layouts/Doc.astro
 title: Introduction
-description: The biggest immediate folders and files, with the complete disk usage below.
+description: Find large nested folders and files, with the complete disk usage below.
 slug: ''
 ---
 
 `dutop` helps you answer a simple question: **what is taking up space in this folder?**
-It measures the tree, shows separate rankings for immediate folders and files,
+It measures the tree, ranks folder paths separately from files in the scanned directory,
 and includes the entire scan in the total.
 
 ## Choose your way in
@@ -26,9 +26,10 @@ and includes the entire scan in the total.
 dutop --top 4 ~/Downloads
 ```
 
-This shows up to four immediate folders and four immediate files or links.
-The folders include their descendants. The total includes hidden entries and
-everything beyond those eight displayed rows.
+This shows up to four folder paths and four immediate files or links.
+The CLI considers three folder levels by default. Use `--depth 1` to see only
+immediate folders. The total includes hidden entries and everything beyond
+those eight displayed rows.
 
 The macOS/Linux CLI prints a report and exits. It does not start a permanent
 background service or delete your files. Saved observations live in a local cache;

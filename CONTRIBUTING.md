@@ -79,6 +79,7 @@ already cached.
 | `src/changes/` | Coverage normalization and platform adapters. |
 | `crates/macos-events/` | Private native bridge and bounded child protocol; the main crate forbids unsafe code. |
 | `src/report/progress.rs` | Cached, scanning and measured row state. |
+| `src/report/folders.rs` | Shared selection of non-overlapping CLI folder paths for live and cached scans. |
 | `src/render/live.rs` | Throttled terminal preview and safe resize handling. |
 | `src/render.rs` | Header, panel layout and report summary. |
 | `src/render/panel.rs` | Ranked rows, numeric columns, filename suffixes and heat colors. |
@@ -219,8 +220,13 @@ changes them:
 
 - **Allocation, not logical length.** Use filesystem allocation metadata without
   reading file contents. Keep hard-link accounting deterministic.
-- **First-level rankings, complete totals.** Hidden entries and entries outside
-  the displayed top count contribute to the total.
+- **Disjoint folder rows, complete totals.** The CLI selects paths bottom-up
+  before applying `--top`. A complete, positive-size folder can give way to
+  descendants covering at least 90% of its allocation. Keep fresh, cached
+  and incremental results consistent. Files and links stay at the first level.
+  Hidden entries and entries outside the ranking contribute to the total.
+- **Depth controls presentation.** Default to three levels and preserve the
+  original folder view with `--depth 1`. Always scan the complete tree.
 - **Bounded display.** `--top` is 1–99 per panel, defaulting to 10. A count controls
   the presentation, not the depth or completeness of the scan.
 - **Explicit partial results.** Read errors must not turn incomplete data into a

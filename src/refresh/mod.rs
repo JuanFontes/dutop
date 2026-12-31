@@ -6,6 +6,7 @@ use crate::{
     cache::{Cache, CacheConfig, CacheError, GenerationWriter, RootStamp},
     report::{
         Report,
+        folders::Folders,
         progress::{ProgressModel, ProgressView},
     },
     scan::{
@@ -29,6 +30,7 @@ pub enum CacheMode {
 }
 pub struct RunRequest {
     pub directory: PathBuf,
+    pub depth: usize,
     pub mode: CacheMode,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -141,7 +143,10 @@ pub fn run_with_source(
         }
     };
     let cached = if matches!(request.mode, CacheMode::Auto | CacheMode::CachedOnly) {
-        match cache.as_ref().map(|c| c.lookup(&root, cancelled)) {
+        match cache
+            .as_ref()
+            .map(|c| c.lookup_at_depth(&root, cancelled, request.depth))
+        {
             Some(Ok(c)) => Some(c),
             Some(Err(CacheError::Miss)) | None => None,
             Some(Err(e)) => {
@@ -194,6 +199,7 @@ pub fn run_with_source(
 
 fn full_scan(
     root: &RootStamp,
+    depth: usize,
     cache: Option<&mut Cache>,
     cancelled: &AtomicBool,
     ui: &mut dyn UiSink,
@@ -208,6 +214,7 @@ fn full_scan(
         }
     });
     struct Observer<'a> {
+        folders: Folders,
         writer: Option<GenerationWriter>,
         model: &'a mut Option<ProgressModel>,
         ui: &'a mut dyn UiSink,
@@ -221,8 +228,9 @@ fn full_scan(
             if let Some(w) = &mut self.writer {
                 w.observe(event)
             }
+            let completed = self.folders.observe(event);
             if let Some(m) = self.model {
-                m.observe(event);
+                m.observe(event, completed);
                 if self.ui.wants_update() {
                     self.ui.update(&m.view());
                 }
@@ -230,12 +238,14 @@ fn full_scan(
         }
     }
     let mut observer = Observer {
+        folders: Folders::new(depth),
         writer,
         model,
         ui,
         visited: 0,
     };
-    let report = scan_observed_checked(&root.path, root.identity, cancelled, &mut observer)?;
+    let mut report = scan_observed_checked(&root.path, root.identity, cancelled, &mut observer)?;
+    report.directories = observer.folders.ranked();
     let visited = observer.visited;
     let mut writer = observer.writer.take();
     // SQLite can roll back the whole staged transaction when it fills up.

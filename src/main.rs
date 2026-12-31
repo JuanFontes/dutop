@@ -64,12 +64,13 @@ fn run() -> io::Result<u8> {
             return Ok(2);
         }
     };
-    let (path, top, mode) = match cli::parse(&args) {
+    let (path, top, depth, mode) = match cli::parse(&args) {
         cli::Action::Scan {
             directory,
             top,
+            depth,
             mode,
-        } => (directory, top, mode),
+        } => (directory, top, depth, mode),
         action => {
             let mut cache = Cache::open(CacheConfig::discover()?).map_err(io::Error::other)?;
             match action {
@@ -126,6 +127,7 @@ fn run() -> io::Result<u8> {
     let result = refresh::run_native(
         &RunRequest {
             directory: path.clone(),
+            depth,
             mode,
         },
         config.as_ref(),

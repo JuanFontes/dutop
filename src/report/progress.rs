@@ -38,6 +38,7 @@ pub struct ProgressView {
 }
 pub struct ProgressModel {
     view: ProgressView,
+    saved_folders: BTreeMap<OsString, Vec<ProgressRow>>,
     directories: BTreeMap<OsString, ProgressRow>,
     files: BTreeMap<OsString, ProgressRow>,
     stack: Vec<(NodeId, Option<OsString>)>,
@@ -60,6 +61,20 @@ impl ProgressModel {
                 })
                 .collect()
         };
+        let mut saved_folders = BTreeMap::<OsString, Vec<ProgressRow>>::new();
+        if let Some(saved) = cached {
+            for entry in &saved.report.directories {
+                if let Some(first) = std::path::Path::new(&entry.name).iter().next() {
+                    saved_folders
+                        .entry(first.to_owned())
+                        .or_default()
+                        .push(ProgressRow {
+                            entry: entry.clone(),
+                            state: RowState::Cached,
+                        });
+                }
+            }
+        }
         Self {
             view: ProgressView {
                 path,
@@ -74,14 +89,15 @@ impl ProgressModel {
                     Phase::Scanning
                 },
             },
-            directories: cached.map_or_else(BTreeMap::new, |c| rows(&c.report.directories)),
+            saved_folders,
+            directories: BTreeMap::new(),
             files: cached.map_or_else(BTreeMap::new, |c| rows(&c.report.files)),
             stack: vec![],
             links: HashSet::new(),
             dirs: HashSet::new(),
         }
     }
-    pub fn observe(&mut self, event: &ScanEvent) {
+    pub fn observe(&mut self, event: &ScanEvent, completed: &[Entry]) {
         match event {
             ScanEvent::Entry(e) => {
                 if e.parent.is_none() {
@@ -101,6 +117,8 @@ impl ProgressModel {
                     row.entry.size = row.entry.size.saturating_add(allocation);
                 }
                 if e.parent == Some(0) {
+                    // Replace all saved descendants together, even after a type change.
+                    self.saved_folders.remove(&e.name);
                     let row = ProgressRow {
                         entry: Entry {
                             name: e.name.clone(),
@@ -144,7 +162,20 @@ impl ProgressModel {
             } => {
                 if self.stack.last().is_some_and(|(n, _)| n == id) {
                     let (_, top) = self.stack.pop().unwrap();
-                    if self.stack.len() == 1
+                    if *complete && !completed.is_empty() {
+                        if let Some(name) = top {
+                            self.directories.remove(&name);
+                        }
+                        for entry in completed {
+                            self.directories.insert(
+                                entry.name.clone(),
+                                ProgressRow {
+                                    entry: entry.clone(),
+                                    state: RowState::Measured,
+                                },
+                            );
+                        }
+                    } else if self.stack.len() == 1
                         && let Some(row) = top.and_then(|n| self.directories.get_mut(&n))
                     {
                         row.entry.size = *allocated;
@@ -156,7 +187,7 @@ impl ProgressModel {
                     }
                 }
                 if *id == 0 {
-                    self.directories.retain(|_, r| r.state != RowState::Cached);
+                    self.saved_folders.clear();
                     self.files.retain(|_, r| r.state != RowState::Cached);
                 }
             }
@@ -165,7 +196,12 @@ impl ProgressModel {
     }
     pub fn view(&self) -> ProgressView {
         let mut v = self.view.clone();
-        v.directories = self.directories.values().cloned().collect();
+        v.directories = self
+            .directories
+            .values()
+            .chain(self.saved_folders.values().flatten())
+            .cloned()
+            .collect();
         v.files = self.files.values().cloned().collect();
         let rank = |a: &ProgressRow, b: &ProgressRow| {
             b.entry
