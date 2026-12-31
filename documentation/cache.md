@@ -4,7 +4,8 @@ These options are available starting with dutop 0.2.0.
 
 `dutop` can save a complete scan, including the entries below the folders shown
 in the report. A later command can reuse that observation for the same directory
-or one of its descendants. Changing `--top` does not require another scan.
+or one of its descendants. Use `--cached` to change `--top` or `--depth`
+without another filesystem scan. The depth option requires 0.4.0 or newer.
 
 ## Choose how to read
 
@@ -18,11 +19,13 @@ or one of its descendants. Changing `--top` does not require another scan.
 | `dutop --cache-clear` | Remove managed observations. Leave unrelated files and symlink targets alone. |
 
 The three scan flags conflict with each other. Maintenance flags cannot be
-combined with a directory, scan flags or an explicit `--top`.
+combined with a directory, scan flags, `--depth` or an explicit `--top`.
 
 ```sh
 dutop ~/projects
 dutop --cached --top 20 ~/projects
+dutop --cached --depth 1 ~/projects
+dutop --cached --depth 5 ~/projects
 dutop --cached ~/projects/app
 dutop --refresh ~/projects/app
 ```
@@ -39,6 +42,10 @@ root must still exist and match the recorded directory identity.
 The largest entries stay first. `[cached]` marks an old row that has not been
 visited. `[scan]` marks a folder still being measured. An unmarked row has been
 measured in this pass. Percentages appear only in the final report.
+
+When the scanner reaches a folder, one `[scan]` row replaces its saved paths.
+After that branch finishes, the preview shows the selected paths together.
+This keeps the parent and its descendants out of the same ranking.
 
 The preview updates at most four times per second, skips identical frames, and
 fits the current terminal height. A short terminal may show fewer rows than
@@ -80,6 +87,10 @@ Cached subdirectory totals follow the same root-scoped hard-link accounting as
 a standalone scan. Where necessary, dutop recomputes ownership from stored
 entries. It does not just copy a parent report's displayed row. If the cache
 directory is itself under the scanned root, its allocated space is included.
+
+Version 0.4.0 can read existing 0.3.x observations. New observations index
+folder children for faster path selection. The index is optional for reads.
+No cache reset is needed. A deeper view can read more of the local cache.
 
 Both fresh and saved reports are observations of a changing filesystem, not an
 atomic filesystem snapshot or a guarantee of bytes freed by deletion. Mount

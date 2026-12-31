@@ -78,13 +78,14 @@ const options = [
     <h2>Choose how much to see</h2>
     <CodeBlock
       code={
-        'dutop                  # Top 10 here\ndutop --top 4           # A compact view\ndutop -n 20 ./projects  # More entries\ndutop --help           # Options and examples'
+        'dutop                   # Top 10 here\ndutop --top 4           # A compact view\ndutop --depth 1         # Immediate folders\ndutop --depth 5 ./app   # Deeper folder paths\ndutop --help            # Options and examples'
       }
     />
     <p>
-      Choose 1–99 entries <strong>per panel</strong>. The entire directory is
-      still scanned and counted. A short terminal can show fewer live rows while
-      scanning; the final report uses your requested count.
+      Choose 1–99 entries <strong>per panel</strong>. Folder paths go up to
+      three levels deep by default. The entire directory is still scanned and
+      counted. A short terminal can show fewer live rows while scanning; the
+      final report uses your requested count.
     </p>
   </section>
   <section>

@@ -1,16 +1,19 @@
-**dutop 0.3.6 fixes Linux package builds with Docker.**
+**dutop 0.4.0 shows which folders inside a project take up the space.**
 
 ### What changed
 
-- **Docker builds** now select Rust 1.100.0 explicitly. The refreshed base
-  image ships with Rust 1.100.1, which the packager rejects because its
-  license notices are tied to the release compiler. The first build downloads
-  the required toolchain and musl target automatically.
-- The **CLI** now uses `signal-hook` 0.4.7. Ctrl+C handling is unchanged.
-- The **website** uses Tabler icons 3.62.0 and documents the Docker build.
-- **Upgrades** preserve the cache schema. Existing saved
-  observations and macOS event cursors remain compatible; no cache reset is
-  required. Command options, size accounting and the Windows layout are unchanged.
+- **Nested folder paths by default.** See `crates/desktop/target/` and
+  `crates/cli/target/` on separate lines. Each row measures its own subtree.
+  A parent never appears alongside its descendants.
+- **Choose the depth.** The CLI considers up to three levels by default.
+  Use `dutop --depth 1` for the previous view or `dutop --depth 5` to go deeper.
+  A complete folder with allocated space gives way to selected subfolders
+  covering at least 90% of its size, before the top limit applies.
+- **Same full total.** Files and links stay at the first level. Changing the
+  depth or top count leaves the scan total and percentage denominator intact.
+  The folder count now describes ranked paths at the selected depth.
+- **Reuse existing scans.** Try `dutop --cached --depth 5` with a saved
+  observation. No cache reset is required. The Windows explorer is unchanged.
 
 ### Upgrade
 
@@ -21,7 +24,7 @@ brew upgrade dutop                # Existing installation
 dutop --version
 ```
 
-For Debian, use `sudo apt install ./dutop_0.3.6_amd64.deb`, or select the ARM64
+For Debian, use `sudo apt install ./dutop_0.4.0_amd64.deb`, or select the ARM64
 package. Windows users can run the matching MSI or extract the portable ZIP.
 Verify manual downloads against the attached `SHA256SUMS`.
 
@@ -42,5 +45,5 @@ Default mode still validates filesystem history before reuse; `--cached` remains
 an explicit, potentially stale read. Allocated disk space is not a guarantee of
 bytes freed by deletion.
 
-Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.3.6/documentation/windows.md)
-and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.3.6/documentation/cache.md).
+Read the [Windows guide](https://github.com/JuanFontes/dutop/blob/v0.4.0/documentation/windows.md)
+and [cache guide](https://github.com/JuanFontes/dutop/blob/v0.4.0/documentation/cache.md).

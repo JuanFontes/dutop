@@ -67,6 +67,12 @@ fn invalid_counts_flags_and_missing_values_return_argument_errors() {
         vec!["--top"],
         vec!["--top", "999999999999999999999999"],
         vec!["--unknown"],
+        vec!["--depth", "0"],
+        vec!["--depth", "-1"],
+        vec!["--depth", "deep"],
+        vec!["--depth"],
+        vec!["--depth", "1", "--cache-info"],
+        vec!["--cache-clear", "--depth", "2"],
         vec!["--", "top", "4"],
     ] {
         let result = run(root.path(), &args);
@@ -83,6 +89,8 @@ fn help_and_version_do_not_require_a_valid_scan_target() {
     assert!(result.status.success());
     let help = String::from_utf8(result.stdout).unwrap();
     assert!(help.contains("--top"));
+    assert!(help.contains("--depth"));
+    assert!(help.contains("90%"));
     assert!(help.contains("--version"));
     assert!(help.contains("allocated"));
     assert!(help.contains("--top 4"));

@@ -161,7 +161,15 @@ pub(super) fn execute(
         }
     }
     if writer.is_none() {
-        let (r, w, n) = full_scan(root, cache.as_deref_mut(), cancel, ui, model, &mut warning)?;
+        let (r, w, n) = full_scan(
+            root,
+            request.depth,
+            cache.as_deref_mut(),
+            cancel,
+            ui,
+            model,
+            &mut warning,
+        )?;
         stats.visited_entries += n;
         report = Some(r);
         writer = w;
@@ -220,7 +228,7 @@ pub(super) fn execute(
                         for path in paths {
                             stats.visited_entries += candidate.replace_subtree(&path, cancel)?;
                         }
-                        candidate.reconcile(cancel)
+                        candidate.reconcile_at_depth(cancel, request.depth)
                     })();
                     match result {
                         Ok(r) => report = Some(r),
@@ -264,7 +272,15 @@ pub(super) fn execute(
         *model = ui
             .enabled()
             .then(|| ProgressModel::new(root.path.clone(), None));
-        let (r, w, n) = full_scan(root, cache.as_deref_mut(), cancel, ui, model, &mut warning)?;
+        let (r, w, n) = full_scan(
+            root,
+            request.depth,
+            cache.as_deref_mut(),
+            cancel,
+            ui,
+            model,
+            &mut warning,
+        )?;
         report = Some(r);
         writer = w;
         stats.visited_entries += n;

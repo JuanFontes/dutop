@@ -1,5 +1,5 @@
 use super::{storage::read_connection, *};
-use crate::report::{Entry, EntryKind};
+use crate::report::{Entry, EntryKind, folders::Folders};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::{
     collections::HashSet,
@@ -68,6 +68,15 @@ fn sum(total: &mut u64, size: u64) -> CacheResult<()> {
 
 impl Cache {
     pub fn lookup(&self, root: &RootStamp, cancel: &AtomicBool) -> CacheResult<CachedReport> {
+        self.lookup_at_depth(root, cancel, 1)
+    }
+
+    pub(crate) fn lookup_at_depth(
+        &self,
+        root: &RootStamp,
+        cancel: &AtomicBool,
+        depth: usize,
+    ) -> CacheResult<CachedReport> {
         cancelled(cancel)?;
         let mut best: Option<(u128, PathBuf, Connection, Node)> = None;
         let mut failure = None;
@@ -135,7 +144,7 @@ impl Cache {
         let Some((time, path, connection, n)) = best else {
             return Err(failure.unwrap_or(CacheError::Miss));
         };
-        let report = report(&connection, n, &root.path, cancel)?;
+        let report = report(&connection, n, &root.path, cancel, depth)?;
         let seconds = u64::try_from(time / 1_000_000_000).map_err(|_| invalid())?;
         let observed_at = UNIX_EPOCH
             .checked_add(Duration::new(seconds, (time % 1_000_000_000) as u32))
@@ -152,12 +161,89 @@ impl Cache {
     }
 }
 
+fn component(name: &std::ffi::OsStr) -> CacheResult<()> {
+    if Path::new(name).file_name() != Some(name) || name.as_bytes().contains(&0) {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+// Reuse stored totals down to the requested depth. Each query reads one
+// directory's children, without opening any live paths or loading file rows.
+fn cached_branch(
+    children: &mut rusqlite::Statement<'_>,
+    root: Node,
+    folders: &mut Folders,
+    depth: usize,
+    cancel: &AtomicBool,
+) -> CacheResult<()> {
+    enum Step {
+        Enter {
+            id: u64,
+            name: OsString,
+            total: u64,
+            order: u64,
+        },
+        Leave(u64),
+    }
+    let mut pending = vec![Step::Enter {
+        id: root.id,
+        name: root.name,
+        total: root.total.ok_or_else(invalid)?,
+        order: root.order,
+    }];
+    let mut level = 0;
+    while let Some(step) = pending.pop() {
+        cancelled(cancel)?;
+        match step {
+            Step::Leave(total) => {
+                folders.leave(total, true);
+                level -= 1;
+            }
+            Step::Enter {
+                id,
+                name,
+                total,
+                order,
+            } => {
+                component(&name)?;
+                folders.enter(&name);
+                level += 1;
+                pending.push(Step::Leave(total));
+                if level >= depth || total == 0 {
+                    continue;
+                }
+                let mut rows = children.query([number(id)?])?;
+                let mut remaining = total;
+                while let Some(row) = rows.next()? {
+                    cancelled(cancel)?;
+                    let child_order = row.get(3)?;
+                    if child_order <= order {
+                        return Err(invalid());
+                    }
+                    let size = row.get(2)?;
+                    remaining = remaining.checked_sub(size).ok_or_else(invalid)?;
+                    pending.push(Step::Enter {
+                        id: row.get(0)?,
+                        name: OsString::from_vec(row.get(1)?),
+                        total: size,
+                        order: child_order,
+                    });
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn report(
     connection: &Connection,
     root: Node,
     path: &Path,
     cancel: &AtomicBool,
+    depth: usize,
 ) -> CacheResult<Report> {
+    let mut folders = Folders::new(depth);
     let mut report = Report {
         path: path.to_owned(),
         directories: Vec::new(),
@@ -169,6 +255,8 @@ pub(super) fn report(
     let last = root.last.ok_or_else(invalid)?;
     let shared: bool = root.id != 0 && connection.query_row("SELECT EXISTS(SELECT 1 FROM entries WHERE scan_order BETWEEN ?1 AND ?2 AND kind!=0 AND links > ?3)", params![number(root.order)?, number(last)?, 1_u64.to_be_bytes().as_slice()], |r|r.get(0))?;
     if !shared {
+        let mut children = connection
+            .prepare("SELECT id,name,total,scan_order FROM entries WHERE parent=?1 AND kind=0")?;
         let mut statement = connection.prepare(&format!(
             "SELECT {COLUMNS} FROM entries WHERE parent=?1 ORDER BY name"
         ))?;
@@ -176,39 +264,30 @@ pub(super) fn report(
         while let Some(row) = rows.next()? {
             cancelled(cancel)?;
             let n = node(row)?;
-            let size = if n.kind == EntryKind::Folder {
-                n.total.ok_or_else(invalid)?
-            } else {
-                n.size
-            };
-            let entry = Entry {
-                name: n.name,
-                size,
-                kind: n.kind,
-            };
             if n.kind == EntryKind::Folder {
-                report.directories.push(entry);
+                cached_branch(&mut children, n, &mut folders, depth, cancel)?;
             } else {
-                report.files.push(entry);
+                report.files.push(Entry {
+                    name: n.name,
+                    size: n.size,
+                    kind: n.kind,
+                });
             }
         }
     } else {
         struct Frame {
             pub(super) id: u64,
-            name: OsString,
             total: u64,
         }
-        fn finish(stack: &mut Vec<Frame>, out: &mut Report) -> CacheResult<()> {
+        fn finish(
+            stack: &mut Vec<Frame>,
+            out: &mut Report,
+            folders: &mut Folders,
+        ) -> CacheResult<()> {
             let frame = stack.pop().ok_or_else(invalid)?;
             if let Some(parent) = stack.last_mut() {
                 sum(&mut parent.total, frame.total)?;
-                if stack.len() == 1 {
-                    out.directories.push(Entry {
-                        name: frame.name,
-                        size: frame.total,
-                        kind: EntryKind::Folder,
-                    });
-                }
+                folders.leave(frame.total, true);
             } else {
                 out.total = frame.total;
             }
@@ -218,7 +297,6 @@ pub(super) fn report(
         let root_order = root.order;
         let mut stack = vec![Frame {
             id: root.id,
-            name: root.name,
             total: root.size,
         }];
         let mut links = HashSet::new();
@@ -230,15 +308,16 @@ pub(super) fn report(
             cancelled(cancel)?;
             let n = node(row)?;
             while stack.last().is_some_and(|f| Some(f.id) != n.parent) {
-                finish(&mut stack, &mut report)?;
+                finish(&mut stack, &mut report, &mut folders)?;
             }
             if stack.is_empty() {
                 return Err(invalid());
             }
             if n.kind == EntryKind::Folder {
+                component(&n.name)?;
+                folders.enter(&n.name);
                 stack.push(Frame {
                     id: n.id,
-                    name: n.name,
                     total: n.size,
                 });
             } else {
@@ -255,11 +334,11 @@ pub(super) fn report(
             }
         }
         while !stack.is_empty() {
-            finish(&mut stack, &mut report)?;
+            finish(&mut stack, &mut report, &mut folders)?;
         }
     }
     let rank = |a: &Entry, b: &Entry| b.size.cmp(&a.size).then_with(|| a.name.cmp(&b.name));
-    report.directories.sort_unstable_by(rank);
+    report.directories = folders.ranked();
     report.files.sort_unstable_by(rank);
     Ok(report)
 }

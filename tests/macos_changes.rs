@@ -145,6 +145,7 @@ fn native_cli_history_validates_unchanged_and_incremental_descendant_queries() {
         let mut source = NativeSource::with_executable(env!("CARGO_BIN_EXE_dutop").into());
         run_with_source(
             &RunRequest {
+                depth: 1,
                 directory: path.into(),
                 mode: CacheMode::Auto,
             },

@@ -12,8 +12,22 @@ section: Usage
 dutop
 ```
 
-The default is ten entries per panel. Folders are measured recursively; their
-children do not appear as separate rows in this report.
+The default is ten entries per panel. Folder paths can reach three levels
+deep. A parent and its descendants never appear in the same ranking.
+
+## Find which build is taking the space
+
+```sh
+dutop --top 4 ./workspace
+dutop --depth 1 ./workspace
+dutop --cached --depth 5 ./workspace
+```
+
+If builds account for nearly all of `crates/`, the first command can show
+`crates/desktop/target/` and `crates/cli/target/` on separate lines. The
+second groups them under `crates/`. The third reuses the saved observation
+and considers paths up to five levels deep. The files panel stays at the root.
+See [how folder paths are selected](../size-accounting/).
 
 ## Inspect a specific directory
 

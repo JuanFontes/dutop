@@ -1,9 +1,9 @@
 [package]
 name = "dutop"
-version = "0.3.6"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.89"
-description = "The largest immediate folders and files, with complete allocated disk usage"
+description = "Rank non-overlapping folder paths and immediate files by allocated space"
 repository = "https://github.com/JuanFontes/dutop"
 license = "MIT"
 
